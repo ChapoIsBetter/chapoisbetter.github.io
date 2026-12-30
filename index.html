@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plates">
+<meta name="theme-color" content="#1A1614">
+<title>Plates — Macro Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231A1614' stroke='%23C08A3E' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='18' fill='none' stroke='%23C08A3E' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#1A1614;
+  --surface:#221D1A;
+  --surface-2:#2B2521;
+  --line:#3A322C;
+  --ink:#F2EDE7;
+  --ink-dim:#9C9088;
+  --ink-faint:#6E645C;
+  --brass:#C08A3E;
+  --brass-bright:#D9A857;
+  --oxblood:#B5482A;
+  --olive:#7A8B5E;
+  --slate:#6E8CA0;
+  --good:#7A8B5E;
+  --warn:#C0623E;
+  --on-accent:#1A1614;
+  --glow-1:rgba(192,138,62,0.07);
+  --glow-2:rgba(181,72,42,0.05);
+  --radius:16px;
+  --radius-sm:10px;
+  font-size:16px;
+}
+[data-theme="steel"]{
+  --bg:#12161C; --surface:#1A2029; --surface-2:#212936; --line:#2E3846;
+  --ink:#EAF0F5; --ink-dim:#8FA0B0; --ink-faint:#5B6C7C;
+  --brass:#5B9BD9; --brass-bright:#7FB4E8; --oxblood:#D9704F; --olive:#6FA98C;
+  --on-accent:#0E1218; --glow-1:rgba(91,155,217,0.08); --glow-2:rgba(217,112,79,0.05);
+}
+[data-theme="crimson"]{
+  --bg:#160F10; --surface:#201415; --surface-2:#2A1B1D; --line:#3D262A;
+  --ink:#F5EBEA; --ink-dim:#AD8F8E; --ink-faint:#725A59;
+  --brass:#D4A24C; --brass-bright:#E6B968; --oxblood:#C6393F; --olive:#6E7F4B;
+  --on-accent:#1A0E0E; --glow-1:rgba(212,162,76,0.07); --glow-2:rgba(198,57,63,0.06);
+}
+[data-theme="verdant"]{
+  --bg:#0F160E; --surface:#161E14; --surface-2:#1E281A; --line:#2C3927;
+  --ink:#ECF1E7; --ink-dim:#93A488; --ink-faint:#5F6E55;
+  --brass:#C6A227; --brass-bright:#DABD48; --oxblood:#B5482A; --olive:#5C9450;
+  --on-accent:#141A10; --glow-1:rgba(198,162,39,0.07); --glow-2:rgba(92,148,80,0.06);
+}
+[data-theme="chalk"]{
+  --bg:#E8E4DA; --surface:#F2EFE7; --surface-2:#FFFFFF; --line:#D2CBBB;
+  --ink:#241F1B; --ink-dim:#665D51; --ink-faint:#8C8171;
+  --brass:#2F6F6B; --brass-bright:#3D8A85; --oxblood:#8C3A4B; --olive:#5B7A44;
+  --on-accent:#F2EFE7; --glow-1:rgba(47,111,107,0.06); --glow-2:rgba(140,58,75,0.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;
+  min-height:100dvh;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom));
+  padding-top:env(safe-area-inset-top);
+  overscroll-behavior-y:none;
+  background-image:
+    radial-gradient(circle at 15% 0%, var(--glow-1), transparent 40%),
+    radial-gradient(circle at 90% 10%, var(--glow-2), transparent 35%);
+  background-attachment:fixed;
+  transition:background-color .25s ease, color .25s ease;
+}
+h1,h2,h3,.display{
+  font-family:'Bebas Neue',sans-serif;
+  letter-spacing:0.02em;
+  font-weight:400;
+  color:var(--ink);
+  margin:0;
+}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.screen{display:none;padding:18px 16px 24px;max-width:520px;margin:0 auto;}
+.screen.active{display:block;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Top bar */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg, var(--bg) 70%, rgba(26,22,20,0));
+  padding:14px 16px 6px;
+  max-width:520px;margin:0 auto;
+}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--ink-faint);
+}
+.brand{font-size:30px;line-height:1;display:flex;align-items:baseline;gap:6px;}
+.brand .accent{color:var(--brass-bright);}
+
+/* Date nav */
+.date-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 18px;}
+.date-nav button{
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+  width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;
+}
+.date-nav .date-label{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink-dim);min-width:150px;text-align:center;}
+
+/* Plate ring */
+.plate-wrap{display:flex;flex-direction:column;align-items:center;margin:8px 0 22px;}
+.plate-svg{width:240px;height:240px;}
+.plate-center{
+  position:relative;
+}
+.plate-center-text{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;
+}
+.plate-center-text .num{font-family:'Bebas Neue';font-size:44px;line-height:1;color:var(--ink);}
+.plate-center-text .lbl{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.12em;color:var(--ink-faint);text-transform:uppercase;margin-top:4px;}
+.macro-legend{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;justify-content:center;}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-dim);}
+.legend-dot{width:9px;height:9px;border-radius:50%;}
+
+/* Macro bars (list view) */
+.macro-bars{display:flex;flex-direction:column;gap:12px;margin-bottom:22px;}
+.macro-bar-row{}
+.macro-bar-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-dim);margin-bottom:5px;}
+.macro-bar-head .val{font-family:'IBM Plex Mono';color:var(--ink);}
+.macro-bar-track{height:8px;border-radius:5px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line);}
+.macro-bar-fill{height:100%;border-radius:5px;transition:width .4s ease;}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+.card-title{font-size:22px;margin-bottom:10px;}
+.section-title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-family:'IBM Plex Mono';margin:22px 0 10px;}
+.section-title:first-child{margin-top:0;}
+
+/* Log entries */
+.meal-group{margin-bottom:16px;}
+.meal-group-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.meal-group-head h3{font-size:19px;color:var(--brass-bright);}
+.meal-group-head .cals{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--ink-dim);}
+.entry{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:11px 13px;margin-bottom:8px;
+}
+.entry-main{flex:1;min-width:0;}
+.entry-name{font-size:14.5px;font-weight:600;margin-bottom:3px;}
+.entry-macros{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--ink-dim);}
+.entry-cals{font-family:'IBM Plex Mono';font-size:15px;color:var(--brass-bright);margin-right:10px;white-space:nowrap;}
+.entry-del{background:none;border:none;color:var(--ink-faint);font-size:18px;cursor:pointer;padding:4px 6px;}
+.entry-del:active{color:var(--oxblood);}
+.empty-state{text-align:center;padding:30px 10px;color:var(--ink-faint);}
+.empty-state .display{font-size:26px;color:var(--ink-dim);margin-bottom:6px;}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:'Inter';font-weight:600;font-size:14.5px;
+  padding:13px 18px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);cursor:pointer;width:100%;
+}
+.btn-primary{background:var(--brass);border-color:var(--brass);color:var(--on-accent);font-weight:700;}
+.btn-primary:active{background:var(--brass-bright);}
+.btn-ghost{background:transparent;}
+.btn-danger{color:var(--oxblood);border-color:var(--oxblood);background:transparent;}
+.btn-sm{padding:9px 14px;font-size:13px;width:auto;}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));right:20px;z-index:25;
+  width:58px;height:58px;border-radius:50%;background:var(--brass);
+  border:none;color:var(--on-accent);font-size:30px;box-shadow:0 6px 20px rgba(192,138,62,0.35);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;
+}
+
+/* Bottom nav */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:20;
+  background:rgba(26,22,20,0.92);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  display:flex;justify-content:space-around;
+}
+.tab-btn{
+  background:none;border:none;color:var(--ink-faint);font-family:'Inter';font-size:10.5px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:4px 8px;
+  flex:1;max-width:90px;
+}
+.tab-btn svg{width:22px;height:22px;stroke:var(--ink-faint);fill:none;stroke-width:1.8;}
+.tab-btn.active{color:var(--brass-bright);}
+.tab-btn.active svg{stroke:var(--brass-bright);}
+
+/* Forms */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--ink-dim);margin-bottom:6px;font-family:'IBM Plex Mono';letter-spacing:.04em;}
+.field input[type=text],.field input[type=number],.field select,.field textarea{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+  padding:12px 13px;border-radius:10px;font-size:15px;font-family:'Inter';
+}
+.field textarea{min-height:110px;resize:vertical;font-family:'IBM Plex Mono';font-size:13px;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--brass);outline-offset:1px;}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+.seg button{flex:1;padding:10px 4px;background:none;border:none;color:var(--ink-dim);font-size:13px;font-weight:600;cursor:pointer;}
+.seg button.active{background:var(--brass);color:#1A1614;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.hint{font-size:12px;color:var(--ink-faint);margin-top:-6px;margin-bottom:14px;line-height:1.5;}
+
+/* Tabs within sheet */
+.subtabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;}
+.subtab{
+  flex:0 0 auto;padding:9px 14px;border-radius:20px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-dim);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.subtab.active{background:var(--oxblood);border-color:var(--oxblood);color:#fff;}
+.subpane{display:none;}
+.subpane.active{display:block;}
+
+/* Modal sheet */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,8,7,0.6);z-index:40;display:none;
+}
+.overlay.active{display:block;}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:41;
+  background:var(--bg);border-top:1px solid var(--line);
+  border-radius:22px 22px 0 0;
+  max-height:88vh;overflow-y:auto;
+  padding:16px 18px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .28s ease;
+  max-width:520px;margin:0 auto;
+}
+.sheet.active{transform:translateY(0);}
+.sheet-handle{width:38px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 14px;}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.sheet-head h2{font-size:26px;}
+.sheet-close{background:none;border:none;color:var(--ink-dim);font-size:22px;cursor:pointer;padding:2px 8px;}
+
+/* Food result card */
+.result-card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;}
+.result-title{font-weight:700;margin-bottom:4px;}
+.result-sub{font-size:12px;color:var(--ink-faint);margin-bottom:10px;}
+.result-macros{display:flex;gap:14px;font-family:'IBM Plex Mono';font-size:12.5px;color:var(--ink-dim);margin-bottom:12px;flex-wrap:wrap;}
+
+/* My foods list */
+.food-list-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.food-list-item:last-child{border-bottom:none;}
+.food-list-item .fname{font-weight:600;font-size:14.5px;}
+.food-list-item .fmacros{font-family:'IBM Plex Mono';font-size:11px;color:var(--ink-faint);}
+.food-list-item .fcals{font-family:'IBM Plex Mono';font-size:14px;color:var(--brass-bright);}
+
+/* History bars */
+.hist-chart{display:flex;align-items:flex-end;gap:8px;height:140px;margin-bottom:8px;}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+.hist-bar{width:100%;border-radius:5px 5px 2px 2px;background:var(--brass);min-height:3px;}
+.hist-bar.over{background:var(--oxblood);}
+.hist-label{font-size:10px;color:var(--ink-faint);margin-top:6px;font-family:'IBM Plex Mono';}
+.hist-day-card{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);}
+.hist-day-card:last-child{border-bottom:none;}
+.hist-day-date{font-weight:600;font-size:14px;}
+.hist-day-sub{font-size:11.5px;color:var(--ink-faint);font-family:'IBM Plex Mono';}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  background:var(--surface-2);border:1px solid var(--brass);color:var(--ink);
+  padding:10px 18px;border-radius:30px;font-size:13px;z-index:60;
+  opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+.toast.show{opacity:1;}
+
+.copy-box{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+  padding:12px;font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-dim);
+  line-height:1.6;margin-bottom:12px;white-space:pre-wrap;
+}
+.link-note{font-size:11.5px;color:var(--ink-faint);}
+::placeholder{color:var(--ink-faint);}
+
+/* Toggle rows */
+.toggle-row{display:flex;align-items:center;gap:11px;font-size:14px;color:var(--ink);padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;}
+.toggle-row:last-child{border-bottom:none;}
+.toggle-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--brass);flex-shrink:0;}
+
+/* Theme swatches */
+.theme-swatch{
+  display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;cursor:pointer;
+  padding:4px;border-radius:12px;width:64px;
+}
+.theme-swatch .swatch-dot{
+  width:44px;height:44px;border-radius:50%;border:2px solid var(--line);
+  position:relative;overflow:hidden;
+}
+.theme-swatch.active .swatch-dot{border-color:var(--brass-bright);box-shadow:0 0 0 2px var(--brass-bright) inset;}
+.theme-swatch span{font-size:10.5px;color:var(--ink-dim);}
+.theme-swatch.active span{color:var(--ink);font-weight:600;}
+
+/* Quick stat cards */
+.stat-card{margin:0;padding:14px;}
+.stat-head{display:flex;justify-content:space-between;align-items:baseline;}
+.stat-num{font-family:'IBM Plex Mono';font-size:22px;color:var(--ink);}
+.icon-btn{width:38px;height:38px;padding:0;border-radius:10px;flex-shrink:0;font-size:18px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div>
+      <div class="eyebrow" id="topEyebrow">Loading plate</div>
+      <div class="brand">Plates<span class="accent">.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- TODAY -->
+<section class="screen active" id="screen-today">
+  <div class="date-nav">
+    <button onclick="shiftDay(-1)">‹</button>
+    <div class="date-label" id="dateLabel"></div>
+    <button onclick="shiftDay(1)">›</button>
+  </div>
+
+  <div class="grid-2" id="sectionWeightStreak" style="margin-bottom:14px;">
+    <div class="card stat-card" id="sectionWeight">
+      <div class="section-title" style="margin:0 0 6px;">Body weight</div>
+      <div class="stat-head">
+        <div><span class="stat-num" id="weightDisplayNum">—</span> <span class="hint" style="margin:0;display:inline;" id="weightDisplayUnit"></span></div>
+        <button class="btn btn-sm" onclick="openWeightSheet()">Update</button>
+      </div>
+      <div class="hint" style="margin:8px 0 0;" id="weightDisplayDate">Not logged yet</div>
+    </div>
+    <div class="card stat-card" id="sectionStreak">
+      <div class="section-title" style="margin:0 0 6px;">Protein streak</div>
+      <div class="stat-num" id="streakNum" style="color:var(--brass-bright);">0 days</div>
+      <div class="hint" style="margin:8px 0 0;">Consecutive days at target</div>
+    </div>
+  </div>
+
+  <div class="card stat-card" id="sectionWater">
+    <div class="stat-head">
+      <div>
+        <div class="section-title" style="margin:0 0 4px;">Water</div>
+        <div class="stat-num" id="waterDisplay">0 / 8 glasses</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn icon-btn" onclick="adjustWater(-1)">−</button>
+        <button class="btn icon-btn" onclick="adjustWater(1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="plate-wrap" id="sectionRing">
+    <div class="plate-center">
+      <svg class="plate-svg" viewBox="0 0 220 220" id="plateSvg"></svg>
+      <div class="plate-center-text">
+        <div class="num" id="calCenterNum">0</div>
+        <div class="lbl" id="calCenterLbl">of 0 kcal</div>
+      </div>
+    </div>
+    <div class="macro-legend">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--oxblood)"></span>Protein</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--olive)"></span>Carbs</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--brass)"></span>Fat</div>
+    </div>
+  </div>
+
+  <div class="macro-bars" id="macroBars"></div>
+
+  <div id="mealGroups"></div>
+</section>
+
+<!-- HISTORY -->
+<section class="screen" id="screen-history">
+  <h2 class="display" style="font-size:28px;margin-bottom:14px;">History</h2>
+  <div class="card">
+    <div class="section-title" style="margin-top:0;">Last 7 days · calories</div>
+    <div class="hist-chart" id="histChart"></div>
+  </div>
+  <div class="card" id="histList"></div>
+</section>
+
+<!-- MY FOODS -->
+<section class="screen" id="screen-foods">
+  <h2 class="display" style="font-size:28px;margin-bottom:14px;">My Foods</h2>
+  <div class="field">
+    <input type="text" id="foodSearchInput" placeholder="Search your saved foods…" oninput="renderFoodLibrary()">
+  </div>
+  <div class="card" id="foodLibraryList"></div>
+</section>
+
+<!-- TARGETS -->
+<section class="screen" id="screen-targets">
+  <h2 class="display" style="font-size:28px;margin-bottom:14px;">Targets</h2>
+
+  <div class="seg" style="margin-bottom:18px;">
+    <button id="targetModeCalc" class="active" onclick="setTargetMode('calc')">Calculator</button>
+    <button id="targetModeManual" onclick="setTargetMode('manual')">Manual</button>
+  </div>
+
+  <div id="calcMode">
+    <div class="card">
+      <div class="card-title" style="font-size:19px;">Body & activity</div>
+
+      <div class="field">
+        <label>Sex (used for BMR formula)</label>
+        <div class="seg">
+          <button id="sexM" onclick="setCalcField('sex','male')" class="active">Male</button>
+          <button id="sexF" onclick="setCalcField('sex','female')">Female</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Age</label>
+          <input type="number" id="calcAge" value="28" min="14" max="90">
+        </div>
+        <div class="field">
+          <label>Units</label>
+          <div class="seg">
+            <button id="unitMetric" class="active" onclick="setUnitSystem('metric')">Metric</button>
+            <button id="unitImperial" onclick="setUnitSystem('imperial')">Imperial</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label id="weightLabel">Weight (kg)</label>
+          <input type="number" id="calcWeight" value="75" step="0.1">
+        </div>
+        <div class="field">
+          <label id="heightLabel">Height (cm)</label>
+          <input type="number" id="calcHeight" value="178" step="0.1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Activity level</label>
+        <select id="calcActivity">
+          <option value="1.2">Sedentary — desk job, little exercise</option>
+          <option value="1.375">Light — exercise 1–3 days/week</option>
+          <option value="1.55" selected>Moderate — exercise 3–5 days/week</option>
+          <option value="1.725">Active — exercise 6–7 days/week</option>
+          <option value="1.9">Very active — hard training + physical job</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Goal</label>
+        <select id="calcGoal">
+          <option value="bulk" selected>Build muscle (lean bulk, +10%)</option>
+          <option value="maintain">Maintain weight</option>
+          <option value="cut">Lose fat, keep muscle (−20%)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label id="proteinLabel">Protein target — 1.8 g/kg bodyweight</label>
+        <input type="range" id="calcProteinRate" min="1.4" max="2.4" step="0.1" value="1.8" oninput="updateCalcPreview()">
+      </div>
+
+      <button class="btn btn-primary" onclick="applyCalculatedTargets()">Set as my targets</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">Preview</div>
+      <div class="grid-4" id="calcPreview"></div>
+    </div>
+  </div>
+
+  <div id="manualMode" style="display:none;">
+    <div class="card">
+      <div class="grid-2">
+        <div class="field"><label>Calories</label><input type="number" id="manCals"></div>
+        <div class="field"><label>Protein (g)</label><input type="number" id="manProtein"></div>
+        <div class="field"><label>Carbs (g)</label><input type="number" id="manCarbs"></div>
+        <div class="field"><label>Fat (g)</label><input type="number" id="manFat"></div>
+      </div>
+      <button class="btn btn-primary" onclick="applyManualTargets()">Save targets</button>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="screen-settings">
+  <h2 class="display" style="font-size:28px;margin-bottom:14px;">Settings</h2>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Display units</div>
+    <div class="hint" style="margin-bottom:10px;">Applies to body weight/height on the Targets tab. Food amounts can be logged in grams or ounces regardless.</div>
+    <div class="seg">
+      <button id="settingsUnitMetric" class="active" onclick="setUnitSystem('metric')">Metric (kg/cm)</button>
+      <button id="settingsUnitImperial" onclick="setUnitSystem('imperial')">Imperial (lb/in)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Theme</div>
+    <div class="hint" style="margin-bottom:10px;">Pick an accent palette — applies everywhere immediately.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="themeSwatches"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Customize Today</div>
+    <div class="hint" style="margin-bottom:2px;">Choose which cards appear on your Today screen.</div>
+    <label class="toggle-row"><input type="checkbox" id="secRing" checked onchange="toggleSection('ring',this.checked)"> Calorie ring</label>
+    <label class="toggle-row"><input type="checkbox" id="secBars" checked onchange="toggleSection('bars',this.checked)"> Macro bars</label>
+    <label class="toggle-row"><input type="checkbox" id="secWeight" checked onchange="toggleSection('weight',this.checked)"> Body weight card</label>
+    <label class="toggle-row"><input type="checkbox" id="secStreak" checked onchange="toggleSection('streak',this.checked)"> Protein streak card</label>
+    <label class="toggle-row"><input type="checkbox" id="secWater" checked onchange="toggleSection('water',this.checked)"> Water tracker</label>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Fast AI (Groq) — recommended</div>
+    <div class="hint">Groq answers in a few seconds and is tried first. Get a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--brass-bright);">console.groq.com/keys</a>. Stored only in this browser, sent directly to Groq — never through any server of ours.</div>
+    <div class="field">
+      <label>Groq API key</label>
+      <input type="password" id="groqKeyInput" placeholder="gsk_…" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Model (must support images)</label>
+      <input type="text" id="groqModelInput" value="qwen/qwen3.8-27b">
+    </div>
+    <div class="hint" style="margin-top:-8px;">Leave the model as-is unless Groq renames or retires it — see console.groq.com/docs/vision.</div>
+    <div class="btn-row">
+      <button class="btn" onclick="clearGroqKey()">Remove key</button>
+      <button class="btn btn-primary" onclick="saveGroqSettings()">Save</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">AI photo analysis (optional)</div>
+    <div class="hint">Add a free Gemini API key to snap a meal photo and have it auto-fill macros — no copy-pasting into another app. Get a free key (no credit card) at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--brass-bright);">aistudio.google.com/apikey</a>. The key is stored only in this browser and sent directly to Google when you analyze a photo — never through any server of ours.</div>
+    <div class="field">
+      <label>Gemini API key</label>
+      <input type="password" id="geminiKeyInput" placeholder="AIza…" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Model</label>
+      <select id="geminiModelInput"></select>
+    </div>
+    <div class="btn-row" style="margin:-4px 0 8px;">
+      <button class="btn btn-sm" onclick="loadGeminiModels(true)" id="loadModelsBtn">Load models from my key</button>
+    </div>
+    <div class="hint" id="geminiModelHint" style="margin-top:0;">Save your key, then tap “Load models” to list the Gemini models your key can actually use. Flash-Lite models are usually the fastest.</div>
+    <div class="btn-row">
+      <button class="btn" onclick="clearGeminiKey()">Remove key</button>
+      <button class="btn btn-primary" onclick="saveGeminiSettings()">Save</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Fallback AI (optional)</div>
+    <div class="hint">If Gemini is overloaded or down, add a free Mistral API key and photo analysis will automatically retry with Mistral instead of just failing. Get a free key (no credit card) at <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener" style="color:var(--brass-bright);">console.mistral.ai/api-keys</a>. Stored only in this browser, sent directly to Mistral — never through any server of ours.</div>
+    <div class="field">
+      <label>Mistral API key</label>
+      <input type="password" id="mistralKeyInput" placeholder="…" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Model</label>
+      <input type="text" id="mistralModelInput" value="mistral-medium-latest">
+    </div>
+    <div class="hint" style="margin-top:-8px;">Leave the model as-is unless Mistral renames or retires it.</div>
+    <div class="btn-row">
+      <button class="btn" onclick="clearMistralKey()">Remove key</button>
+      <button class="btn btn-primary" onclick="saveMistralSettings()">Save</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Backup</div>
+    <div class="hint">Your data lives only in this browser. Export a backup file periodically, especially before clearing browser data.</div>
+    <div class="btn-row">
+      <button class="btn" onclick="exportData()">Export JSON</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">Import JSON</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;color:var(--oxblood);">Danger zone</div>
+    <button class="btn btn-danger" onclick="clearAllData()">Erase all data</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-top:0;">Add to home screen</div>
+    <div class="hint">iOS Safari: tap Share → Add to Home Screen.<br>Android Chrome: tap ⋮ menu → Add to Home screen.<br>Once added, it opens full-screen like a normal app and your data stays saved on this device.</div>
+  </div>
+</section>
+
+<!-- Bottom nav -->
+<div class="tabbar">
+  <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+    Today
+  </button>
+  <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+    <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+    History
+  </button>
+  <button class="tab-btn" data-tab="foods" onclick="switchTab('foods')">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>
+    Foods
+  </button>
+  <button class="tab-btn" data-tab="targets" onclick="switchTab('targets')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+    Targets
+  </button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></svg>
+    Settings
+  </button>
+</div>
+
+<button class="fab" onclick="openAddSheet()">+</button>
+
+<!-- ADD FOOD SHEET -->
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="addSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2>Add food</h2>
+    <button class="sheet-close" onclick="closeSheet()">×</button>
+  </div>
+
+  <div class="field">
+    <label>Meal</label>
+    <div class="seg">
+      <button class="mealBtn active" data-meal="Breakfast" onclick="setAddMeal('Breakfast')">Breakfast</button>
+      <button class="mealBtn" data-meal="Lunch" onclick="setAddMeal('Lunch')">Lunch</button>
+      <button class="mealBtn" data-meal="Dinner" onclick="setAddMeal('Dinner')">Dinner</button>
+      <button class="mealBtn" data-meal="Snack" onclick="setAddMeal('Snack')">Snack</button>
+    </div>
+  </div>
+
+  <div class="subtabs">
+    <button class="subtab active" data-pane="paneMyFoods" onclick="switchAddPane('paneMyFoods')">My Foods</button>
+    <button class="subtab" data-pane="paneBarcode" onclick="switchAddPane('paneBarcode')">Barcode</button>
+    <button class="subtab" data-pane="paneAI" onclick="switchAddPane('paneAI')">AI Photo</button>
+    <button class="subtab" data-pane="paneBackfill" onclick="switchAddPane('paneBackfill')">Backfill</button>
+    <button class="subtab" data-pane="paneManual" onclick="switchAddPane('paneManual')">Manual</button>
+  </div>
+
+  <input type="file" id="aiPhotoFileInput" accept="image/*" capture="environment" style="display:none" onchange="handleAIPhotoSelected(event)">
+
+  <!-- My foods pane -->
+  <div class="subpane active" id="paneMyFoods">
+    <div class="field"><input type="text" id="quickFoodSearch" placeholder="Search saved foods…" oninput="renderQuickFoodList()"></div>
+    <div id="quickFoodList"></div>
+  </div>
+
+  <!-- Barcode pane -->
+  <div class="subpane" id="paneBarcode">
+    <div class="hint">Type the number printed under the barcode (UPC/EAN) — no camera needed. We'll look it up in the free Open Food Facts database.</div>
+    <div class="field">
+      <label>Barcode number</label>
+      <input type="text" inputmode="numeric" id="barcodeInput" placeholder="e.g. 0511111019823">
+    </div>
+    <button class="btn btn-primary" onclick="lookupBarcode()" id="barcodeBtn">Look up</button>
+    <div id="barcodeResult"></div>
+  </div>
+
+  <!-- AI photo pane -->
+  <div class="subpane" id="paneAI">
+    <div class="field">
+      <label>Optional context</label>
+      <input type="text" id="aiContextInput" placeholder="e.g. drink is a Coke, pasta is alfredo with chicken">
+    </div>
+    <div class="hint" style="margin-top:-8px;">Helps with things a photo alone can't show — what's in a cup, which sauce, brand, etc.</div>
+
+    <div id="aiAutoSection"></div>
+
+    <div class="section-title">Or do it manually</div>
+    <div class="hint">1. Copy the prompt below. 2. Open Gemini, ChatGPT, or any AI with vision — paste the prompt and attach your meal photo. 3. Paste its reply back here.</div>
+    <div class="copy-box" id="aiPromptText">Look at this meal photo and estimate its nutrition. Identify each distinct food item and output ONLY lines in exactly this format, one per item, nothing else before or after:
+FOOD: [name] | CALS: [number] | PROTEIN: [number]g | CARBS: [number]g | FAT: [number]g</div>
+    <button class="btn" style="margin-bottom:16px;" onclick="copyAIPrompt()">Copy prompt</button>
+
+    <div class="field">
+      <label>Paste the AI's reply here</label>
+      <textarea id="aiPasteInput" placeholder="FOOD: Grilled chicken breast | CALS: 250 | PROTEIN: 40g | CARBS: 0g | FAT: 8g"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="parseAIPaste()">Parse & preview</button>
+    <div id="aiParsePreview"></div>
+  </div>
+
+  <!-- Backfill pane -->
+  <div class="subpane" id="paneBackfill">
+    <div class="hint">Forgot to log a day? List what you had under each meal and this'll estimate macros and file everything in the right spot — dated to whichever day you're viewing on the Today tab.</div>
+    <div class="field">
+      <label>What did you eat?</label>
+      <textarea id="backfillInput" placeholder="Breakfast: 3 eggs, 2 slices toast with butter, black coffee
+Lunch: chicken burrito bowl from Chipotle, medium
+Dinner: skipped
+Snack: protein shake, banana"></textarea>
+    </div>
+
+    <div id="backfillAutoSection"></div>
+
+    <div class="section-title">Or do it manually</div>
+    <div class="hint">Copy the prompt (it includes what you typed above), paste it into Gemini/ChatGPT, then paste the reply back here.</div>
+    <button class="btn" style="margin-bottom:16px;" onclick="copyBackfillPrompt()">Copy prompt with my list</button>
+    <div class="field">
+      <label>Paste the AI's reply here</label>
+      <textarea id="backfillPasteInput" placeholder="MEAL: Breakfast | FOOD: Eggs | CALS: 210 | PROTEIN: 18g | CARBS: 2g | FAT: 15g"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="parseBackfillPaste()">Parse & preview</button>
+    <div id="backfillParsePreview"></div>
+  </div>
+
+  <!-- Manual pane -->
+  <div class="subpane" id="paneManual">
+    <div class="field"><label>Food name</label><input type="text" id="manualName" placeholder="e.g. Greek yogurt"></div>
+    <div class="grid-2">
+      <div class="field"><label>Calories</label><input type="number" id="manualCals"></div>
+      <div class="field"><label>Protein (g)</label><input type="number" id="manualProtein"></div>
+      <div class="field"><label>Carbs (g)</label><input type="number" id="manualCarbs"></div>
+      <div class="field"><label>Fat (g)</label><input type="number" id="manualFat"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-dim);margin-bottom:14px;">
+      <input type="checkbox" id="manualSave" checked style="width:auto;"> Save to My Foods for next time
+    </label>
+    <button class="btn btn-primary" onclick="addManualEntry()">Add to log</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay2" onclick="closeQuickSheet()"></div>
+<div class="sheet" id="quickSheet" style="max-height:76vh;">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="quickSheetTitle">Update</h2>
+    <button class="sheet-close" onclick="closeQuickSheet()">×</button>
+  </div>
+  <div id="quickSheetBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Storage ---------- */
+const DEFAULT_TARGETS = {calories:2600, protein:180, carbs:280, fat:80};
+const DEFAULT_SETTINGS = {
+  unitSystem:'metric',
+  theme:'iron',
+  waterTarget:8,
+  sections:{ring:true, bars:true, weight:true, streak:true, water:true},
+  gemini:{key:'', model:'gemini-3.8-flash'},
+  mistral:{key:'', model:'mistral-medium-latest'},
+  groq:{key:'', model:'qwen/qwen3.8-27b'}
+};
+const THEMES = [
+  {id:'iron', name:'Iron'},
+  {id:'steel', name:'Steel'},
+  {id:'crimson', name:'Crimson'},
+  {id:'verdant', name:'Verdant'},
+  {id:'chalk', name:'Chalk'},
+];
+const LS_KEYS = {targets:'plates_targets', foods:'plates_foods', logs:'plates_logs', settings:'plates_settings', weight:'plates_weight', water:'plates_water'};
+
+function load(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); }
+  catch(e){ showToast('Storage error — data may not have saved'); }
+}
+
+let state = {
+  targets: load(LS_KEYS.targets, DEFAULT_TARGETS),
+  foods: load(LS_KEYS.foods, []),
+  logs: load(LS_KEYS.logs, {}),
+  settings: (function(){
+    const loaded = load(LS_KEYS.settings, {});
+    return Object.assign({}, DEFAULT_SETTINGS, loaded, {
+      sections: Object.assign({}, DEFAULT_SETTINGS.sections, loaded.sections||{}),
+      gemini: Object.assign({}, DEFAULT_SETTINGS.gemini, loaded.gemini||{}),
+      mistral: Object.assign({}, DEFAULT_SETTINGS.mistral, loaded.mistral||{}),
+      groq: Object.assign({}, DEFAULT_SETTINGS.groq, loaded.groq||{})
+    });
+  })(),
+  weightLog: load(LS_KEYS.weight, {}),
+  waterLog: load(LS_KEYS.water, {}),
+  currentDate: todayKey(),
+  addMeal: 'Breakfast'
+};
+
+(function migrateModels(){
+  if(state.settings.gemini && state.settings.gemini.model === 'gemini-3.6-flash'){
+    state.settings.gemini.model = 'gemini-3.8-flash';
+    save(LS_KEYS.settings, state.settings);
+  }
+  if(state.settings.mistral && /^pixtral/i.test(state.settings.mistral.model||'')){
+    state.settings.mistral.model = 'mistral-medium-latest';
+    save(LS_KEYS.settings, state.settings);
+  }
+})();
+
+function todayKey(d){
+  const dt = d || new Date();
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+function keyToDate(key){ const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); }
+function formatDateLabel(key){
+  const d = keyToDate(key);
+  const t = todayKey();
+  if(key===t) return 'Today';
+  const yest = todayKey(new Date(Date.now()-86400000));
+  if(key===yest) return 'Yesterday';
+  return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+}
+
+/* ---------- Tab / nav ---------- */
+function switchTab(tab){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.getElementById('topEyebrow').textContent = ({today:'Daily log',history:'Progress',foods:'Library',targets:'Nutrition goals',settings:'Preferences'})[tab];
+  if(tab==='history') renderHistory();
+  if(tab==='foods') renderFoodLibrary();
+  if(tab==='targets') updateCalcPreview();
+  if(tab==='settings') initGeminiFieldsUI();
+  window.scrollTo(0,0);
+}
+
+/* ---------- Today screen ---------- */
+function shiftDay(delta){
+  const d = keyToDate(state.currentDate);
+  d.setDate(d.getDate()+delta);
+  state.currentDate = todayKey(d);
+  renderToday();
+}
+
+function getDayEntries(key){ return state.logs[key] || []; }
+
+function dayTotals(key){
+  const entries = getDayEntries(key);
+  return entries.reduce((acc,e)=>{
+    acc.calories += e.cals; acc.protein += e.protein; acc.carbs += e.carbs; acc.fat += e.fat;
+    return acc;
+  },{calories:0,protein:0,carbs:0,fat:0});
+}
+
+function renderPlateRing(totals){
+  const t = state.targets;
+  const svg = document.getElementById('plateSvg');
+  const R = 100, cx=110, cy=110;
+  const rings = [
+    {r:R, color:'var(--oxblood)', val: totals.protein, max: t.protein},
+    {r:R-16, color:'var(--olive)', val: totals.carbs, max: t.carbs},
+    {r:R-32, color:'var(--brass)', val: totals.fat, max: t.fat},
+  ];
+  let svgHtml = `<circle cx="${cx}" cy="${cy}" r="${R+10}" fill="none" stroke="var(--surface-2)" stroke-width="1"/>`;
+  rings.forEach(ring=>{
+    const circumference = 2*Math.PI*ring.r;
+    const pct = Math.max(0, Math.min(1, ring.max>0 ? ring.val/ring.max : 0));
+    const dash = circumference*pct;
+    svgHtml += `
+      <circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="var(--surface-2)" stroke-width="10"/>
+      <circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="${ring.color}" stroke-width="10"
+        stroke-linecap="round" stroke-dasharray="${dash} ${circumference}"
+        transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dasharray .5s ease"/>
+    `;
+  });
+  svg.innerHTML = svgHtml;
+
+  const calPct = t.calories>0 ? Math.min(1, totals.calories/t.calories) : 0;
+  document.getElementById('calCenterNum').textContent = Math.round(totals.calories);
+  document.getElementById('calCenterNum').style.color = totals.calories > t.calories ? 'var(--warn)' : 'var(--ink)';
+  document.getElementById('calCenterLbl').textContent = `of ${t.calories} kcal`;
+}
+
+function renderMacroBars(totals){
+  const t = state.targets;
+  const rows = [
+    {label:'Protein', val:totals.protein, max:t.protein, color:'var(--oxblood)'},
+    {label:'Carbs', val:totals.carbs, max:t.carbs, color:'var(--olive)'},
+    {label:'Fat', val:totals.fat, max:t.fat, color:'var(--brass)'},
+  ];
+  document.getElementById('macroBars').innerHTML = rows.map(r=>{
+    const pct = Math.max(0,Math.min(100, r.max>0 ? (r.val/r.max*100) : 0));
+    const remaining = Math.round(r.max - r.val);
+    return `<div class="macro-bar-row">
+      <div class="macro-bar-head"><span>${r.label}</span><span class="val">${Math.round(r.val)}g / ${r.max}g${remaining>=0?` · ${remaining}g left`:` · ${Math.abs(remaining)}g over`}</span></div>
+      <div class="macro-bar-track"><div class="macro-bar-fill" style="width:${pct}%;background:${r.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderMealGroups(){
+  const entries = getDayEntries(state.currentDate);
+  const meals = ['Breakfast','Lunch','Dinner','Snack'];
+  const container = document.getElementById('mealGroups');
+  if(entries.length===0){
+    container.innerHTML = `<div class="empty-state"><div class="display">Empty plate</div>Tap + to log your first food today.</div>`;
+    return;
+  }
+  container.innerHTML = meals.map(meal=>{
+    const items = entries.filter(e=>e.meal===meal);
+    if(items.length===0) return '';
+    const cals = items.reduce((s,e)=>s+e.cals,0);
+    return `<div class="meal-group">
+      <div class="meal-group-head"><h3>${meal}</h3><span class="cals">${Math.round(cals)} kcal</span></div>
+      ${items.map(e=>`
+        <div class="entry">
+          <div class="entry-main" onclick="openEditEntrySheet('${state.currentDate}','${e.id}')" style="cursor:pointer;">
+            <div class="entry-name">${escapeHtml(e.name)}</div>
+            <div class="entry-macros">P ${Math.round(e.protein)}g · C ${Math.round(e.carbs)}g · F ${Math.round(e.fat)}g</div>
+          </div>
+          <div class="entry-cals">${Math.round(e.cals)}</div>
+          <button class="entry-del" onclick="deleteEntry('${state.currentDate}','${e.id}')">×</button>
+        </div>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+function renderToday(){
+  document.getElementById('dateLabel').textContent = formatDateLabel(state.currentDate);
+  const totals = dayTotals(state.currentDate);
+  renderPlateRing(totals);
+  renderMacroBars(totals);
+  renderMealGroups();
+  renderWeightCard();
+  renderStreakCard();
+  renderWaterCard();
+  applySectionVisibility();
+}
+
+function deleteEntry(dateKey, id){
+  state.logs[dateKey] = (state.logs[dateKey]||[]).filter(e=>e.id!==id);
+  save(LS_KEYS.logs, state.logs);
+  renderToday();
+}
+
+/* ---------- Dashboard customization ---------- */
+function applySectionVisibility(){
+  const s = state.settings.sections;
+  document.getElementById('sectionRing').style.display = s.ring ? '' : 'none';
+  document.getElementById('macroBars').style.display = s.bars ? '' : 'none';
+  document.getElementById('sectionWeight').style.display = s.weight ? '' : 'none';
+  document.getElementById('sectionStreak').style.display = s.streak ? '' : 'none';
+  document.getElementById('sectionWater').style.display = s.water ? '' : 'none';
+  document.getElementById('sectionWeightStreak').style.display = (s.weight||s.streak) ? '' : 'none';
+  ['secRing','secBars','secWeight','secStreak','secWater'].forEach(id=>{
+    const key = id.replace('sec','').toLowerCase();
+    const el = document.getElementById(id);
+    if(el) el.checked = !!s[key];
+  });
+}
+function toggleSection(key, val){
+  state.settings.sections[key] = val;
+  save(LS_KEYS.settings, state.settings);
+  applySectionVisibility();
+}
+
+/* ---------- Theme ---------- */
+const THEME_BG = {iron:'#1A1614', steel:'#12161C', crimson:'#160F10', verdant:'#0F160E', chalk:'#E8E4DA'};
+function applyTheme(id){
+  document.documentElement.setAttribute('data-theme', id==='iron' ? '' : id);
+  state.settings.theme = id;
+  save(LS_KEYS.settings, state.settings);
+  renderThemeSwatches();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', THEME_BG[id] || '#1A1614');
+}
+function renderThemeSwatches(){
+  const el = document.getElementById('themeSwatches');
+  if(!el) return;
+  el.innerHTML = THEMES.map(t=>{
+    const active = state.settings.theme===t.id;
+    // preview swatch uses each theme's own variable values, computed inline so it doesn't require switching theme to preview
+    const previewMap = {
+      iron:['#1A1614','#C08A3E'], steel:['#12161C','#5B9BD9'], crimson:['#160F10','#D4A24C'],
+      verdant:['#0F160E','#C6A227'], chalk:['#E8E4DA','#2F6F6B']
+    };
+    const [bg,accent] = previewMap[t.id];
+    return `<button class="theme-swatch ${active?'active':''}" onclick="applyTheme('${t.id}')">
+      <span class="swatch-dot" style="background:linear-gradient(135deg, ${bg} 50%, ${accent} 50%)"></span>
+      <span>${t.name}</span>
+    </button>`;
+  }).join('');
+}
+
+/* ---------- Body weight ---------- */
+function getWeightUnitLabel(){ return state.settings.unitSystem==='imperial' ? 'lb' : 'kg'; }
+function kgToDisplay(kg){ return state.settings.unitSystem==='imperial' ? Math.round(kg*2.20462*10)/10 : Math.round(kg*10)/10; }
+function displayToKg(v){ return state.settings.unitSystem==='imperial' ? v/2.20462 : v; }
+
+function getLatestWeightEntry(){
+  const keys = Object.keys(state.weightLog).sort();
+  if(keys.length===0) return null;
+  const key = keys[keys.length-1];
+  return {date:key, kg:state.weightLog[key]};
+}
+function renderWeightCard(){
+  const latest = getLatestWeightEntry();
+  document.getElementById('weightDisplayUnit').textContent = getWeightUnitLabel();
+  if(!latest){
+    document.getElementById('weightDisplayNum').textContent = '—';
+    document.getElementById('weightDisplayDate').textContent = 'Not logged yet';
+    return;
+  }
+  document.getElementById('weightDisplayNum').textContent = kgToDisplay(latest.kg);
+  document.getElementById('weightDisplayDate').textContent = `as of ${formatDateLabel(latest.date)}`;
+}
+function openWeightSheet(){
+  const latest = getLatestWeightEntry();
+  const current = latest ? kgToDisplay(latest.kg) : (state.settings.unitSystem==='imperial' ? 165 : 75);
+  document.getElementById('quickSheetTitle').textContent = 'Update weight';
+  document.getElementById('quickSheetBody').innerHTML = `
+    <div class="hint">Logs against ${formatDateLabel(state.currentDate).toLowerCase()==='today' ? "today's" : "the day you're viewing —"} date. This also updates the weight used in your Targets calculator.</div>
+    <div class="field">
+      <label>Weight (${getWeightUnitLabel()})</label>
+      <input type="number" id="weightSheetInput" value="${current}" step="0.1">
+    </div>
+    <button class="btn btn-primary" onclick="saveWeight()">Save</button>
+  `;
+  openQuickSheet();
+}
+function saveWeight(){
+  const v = parseFloat(document.getElementById('weightSheetInput').value);
+  if(!v || v<=0){ showToast('Enter a valid weight'); return; }
+  const kg = displayToKg(v);
+  state.weightLog[state.currentDate] = Math.round(kg*100)/100;
+  save(LS_KEYS.weight, state.weightLog);
+  // keep the Targets calculator in sync with the latest logged weight
+  const calcWeightEl = document.getElementById('calcWeight');
+  if(calcWeightEl) calcWeightEl.value = v;
+  renderWeightCard();
+  updateCalcPreview();
+  showToast('Weight logged');
+  closeQuickSheet();
+}
+
+/* ---------- Protein streak ---------- */
+function computeProteinStreak(){
+  let streak = 0;
+  let d = new Date();
+  for(let i=0;i<365;i++){
+    const key = todayKey(d);
+    const entries = getDayEntries(key);
+    if(entries.length===0) break;
+    const totals = dayTotals(key);
+    if(totals.protein >= state.targets.protein) streak++;
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function renderStreakCard(){
+  const n = computeProteinStreak();
+  document.getElementById('streakNum').textContent = `${n} day${n===1?'':'s'}`;
+}
+
+/* ---------- Water ---------- */
+function renderWaterCard(){
+  const count = state.waterLog[state.currentDate] || 0;
+  document.getElementById('waterDisplay').textContent = `${count} / ${state.settings.waterTarget} glasses`;
+}
+function adjustWater(delta){
+  const cur = state.waterLog[state.currentDate] || 0;
+  const next = Math.max(0, cur+delta);
+  state.waterLog[state.currentDate] = next;
+  save(LS_KEYS.water, state.waterLog);
+  renderWaterCard();
+}
+
+/* ---------- Quick sheet (weight update / entry edit) ---------- */
+function openQuickSheet(){
+  document.getElementById('overlay2').classList.add('active');
+  document.getElementById('quickSheet').classList.add('active');
+}
+function closeQuickSheet(){
+  document.getElementById('overlay2').classList.remove('active');
+  document.getElementById('quickSheet').classList.remove('active');
+}
+
+/* ---------- Edit existing entry ---------- */
+function openEditEntrySheet(dateKey, id){
+  const entry = (state.logs[dateKey]||[]).find(e=>e.id===id);
+  if(!entry) return;
+  document.getElementById('quickSheetTitle').textContent = 'Edit food';
+  document.getElementById('quickSheetBody').innerHTML = `
+    <div class="field"><label>Food name</label><input type="text" id="editName" value="${escapeHtml(entry.name)}"></div>
+    <div class="grid-2">
+      <div class="field"><label>Calories</label><input type="number" id="editCals" value="${entry.cals}"></div>
+      <div class="field"><label>Protein (g)</label><input type="number" id="editProtein" value="${entry.protein}"></div>
+      <div class="field"><label>Carbs (g)</label><input type="number" id="editCarbs" value="${entry.carbs}"></div>
+      <div class="field"><label>Fat (g)</label><input type="number" id="editFat" value="${entry.fat}"></div>
+    </div>
+    <div class="field">
+      <label>Meal</label>
+      <select id="editMeal">
+        ${['Breakfast','Lunch','Dinner','Snack'].map(m=>`<option value="${m}" ${entry.meal===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger" onclick="deleteEntry('${dateKey}','${id}');closeQuickSheet();">Delete</button>
+      <button class="btn btn-primary" onclick="saveEditedEntry('${dateKey}','${id}')">Save</button>
+    </div>
+  `;
+  openQuickSheet();
+}
+function saveEditedEntry(dateKey, id){
+  const list = state.logs[dateKey]||[];
+  const entry = list.find(e=>e.id===id);
+  if(!entry) return;
+  entry.name = document.getElementById('editName').value.trim() || entry.name;
+  entry.cals = parseFloat(document.getElementById('editCals').value)||0;
+  entry.protein = parseFloat(document.getElementById('editProtein').value)||0;
+  entry.carbs = parseFloat(document.getElementById('editCarbs').value)||0;
+  entry.fat = parseFloat(document.getElementById('editFat').value)||0;
+  entry.meal = document.getElementById('editMeal').value;
+  save(LS_KEYS.logs, state.logs);
+  renderToday();
+  showToast('Entry updated');
+  closeQuickSheet();
+}
+
+/* ---------- History ---------- */
+function renderHistory(){
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    days.push(todayKey(d));
+  }
+  const t = state.targets;
+  const max = Math.max(t.calories, ...days.map(k=>dayTotals(k).calories), 1);
+  document.getElementById('histChart').innerHTML = days.map(k=>{
+    const cals = dayTotals(k).calories;
+    const h = Math.max(3, (cals/max)*140);
+    const over = cals > t.calories;
+    const d = keyToDate(k);
+    return `<div class="hist-col">
+      <div class="hist-bar ${over?'over':''}" style="height:${h}px"></div>
+      <div class="hist-label">${d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>
+    </div>`;
+  }).join('');
+
+  const sorted = Object.keys(state.logs).filter(k=>state.logs[k].length>0).sort().reverse().slice(0,21);
+  document.getElementById('histList').innerHTML = sorted.length ? sorted.map(k=>{
+    const tot = dayTotals(k);
+    return `<div class="hist-day-card">
+      <div><div class="hist-day-date">${formatDateLabel(k)}</div><div class="hist-day-sub">P ${Math.round(tot.protein)} · C ${Math.round(tot.carbs)} · F ${Math.round(tot.fat)}</div></div>
+      <div class="entry-cals" style="margin:0;">${Math.round(tot.calories)}</div>
+    </div>`;
+  }).join('') : `<div class="empty-state">No logged days yet.</div>`;
+}
+
+/* ---------- My Foods library ---------- */
+function renderFoodLibrary(){
+  const q = (document.getElementById('foodSearchInput').value||'').toLowerCase();
+  const list = state.foods.filter(f=>f.name.toLowerCase().includes(q));
+  const el = document.getElementById('foodLibraryList');
+  if(list.length===0){
+    el.innerHTML = `<div class="empty-state">Foods you look up or add manually get saved here automatically.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(f=>`
+    <div class="food-list-item">
+      <div><div class="fname">${escapeHtml(f.name)}</div><div class="fmacros">P ${f.protein}g · C ${f.carbs}g · F ${f.fat}g${f.servingLabel?' · '+escapeHtml(f.servingLabel):''}</div></div>
+      <div class="fcals">${f.cals}</div>
+    </div>
+  `).join('');
+}
+
+function addFoodToLibrary(food){
+  const exists = state.foods.find(f=>f.name.toLowerCase()===food.name.toLowerCase() && f.cals===food.cals);
+  if(!exists){
+    state.foods.unshift({id:'f'+Date.now(), ...food});
+    save(LS_KEYS.foods, state.foods);
+  }
+}
+
+/* ---------- Add sheet ---------- */
+function openAddSheet(){
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('addSheet').classList.add('active');
+  renderQuickFoodList();
+  renderAIAutoSection();
+  renderBackfillAutoSection();
+}
+function closeSheet(){
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('addSheet').classList.remove('active');
+  document.getElementById('barcodeResult').innerHTML='';
+  document.getElementById('aiParsePreview').innerHTML='';
+  document.getElementById('aiContextInput').value='';
+  document.getElementById('backfillParsePreview').innerHTML='';
+  aiPhotoState = null;
+  document.getElementById('aiPhotoFileInput').value = '';
+}
+function setAddMeal(meal){
+  state.addMeal = meal;
+  document.querySelectorAll('.mealBtn').forEach(b=>b.classList.toggle('active', b.dataset.meal===meal));
+}
+function switchAddPane(pane){
+  document.querySelectorAll('.subtab').forEach(b=>b.classList.toggle('active', b.dataset.pane===pane));
+  document.querySelectorAll('.subpane').forEach(p=>p.classList.toggle('active', p.id===pane));
+}
+
+function logEntry(entry, mealOverride){
+  const key = state.currentDate;
+  if(!state.logs[key]) state.logs[key]=[];
+  const meal = mealOverride || state.addMeal;
+  state.logs[key].push({id:'e'+Date.now()+Math.random().toString(16).slice(2), ...entry, meal});
+  save(LS_KEYS.logs, state.logs);
+  renderToday();
+}
+
+/* Quick add from My Foods */
+function renderQuickFoodList(){
+  const q = (document.getElementById('quickFoodSearch').value||'').toLowerCase();
+  const list = state.foods.filter(f=>f.name.toLowerCase().includes(q));
+  const el = document.getElementById('quickFoodList');
+  if(list.length===0){
+    el.innerHTML = `<div class="empty-state">No saved foods yet. Add one via Barcode or Manual first.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(f=>`
+    <div class="food-list-item" onclick='quickAdd(${JSON.stringify(f).replace(/'/g,"&#39;")})'>
+      <div><div class="fname">${escapeHtml(f.name)}</div><div class="fmacros">P ${f.protein}g · C ${f.carbs}g · F ${f.fat}g</div></div>
+      <div class="fcals">${f.cals}</div>
+    </div>
+  `).join('');
+}
+function quickAdd(food){
+  logEntry({name:food.name, cals:food.cals, protein:food.protein, carbs:food.carbs, fat:food.fat});
+  showToast(`Added ${food.name}`);
+  closeSheet();
+}
+
+/* Manual entry */
+function addManualEntry(){
+  const name = document.getElementById('manualName').value.trim();
+  const cals = parseFloat(document.getElementById('manualCals').value)||0;
+  const protein = parseFloat(document.getElementById('manualProtein').value)||0;
+  const carbs = parseFloat(document.getElementById('manualCarbs').value)||0;
+  const fat = parseFloat(document.getElementById('manualFat').value)||0;
+  if(!name){ showToast('Give the food a name'); return; }
+  const entry = {name,cals,protein,carbs,fat};
+  logEntry(entry);
+  if(document.getElementById('manualSave').checked) addFoodToLibrary(entry);
+  ['manualName','manualCals','manualProtein','manualCarbs','manualFat'].forEach(id=>document.getElementById(id).value='');
+  showToast(`Added ${name}`);
+  closeSheet();
+}
+
+/* Barcode lookup via Open Food Facts (free, no key) */
+async function lookupBarcode(){
+  const code = document.getElementById('barcodeInput').value.trim();
+  if(!code){ showToast('Enter a barcode number'); return; }
+  const btn = document.getElementById('barcodeBtn');
+  const resultEl = document.getElementById('barcodeResult');
+  btn.textContent = 'Looking up…'; btn.disabled = true;
+  resultEl.innerHTML = '';
+  try{
+    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+    const data = await res.json();
+    if(data.status !== 1 || !data.product){
+      resultEl.innerHTML = `<div class="hint" style="color:var(--warn)">No product found for that barcode. Try Manual entry instead.</div>`;
+      return;
+    }
+    const p = data.product;
+    const n = p.nutriments || {};
+    const per100 = {
+      cals: Math.round(n['energy-kcal_100g'] ?? (n['energy_100g']?n['energy_100g']/4.184:0) ?? 0),
+      protein: Math.round((n['proteins_100g']||0)*10)/10,
+      carbs: Math.round((n['carbohydrates_100g']||0)*10)/10,
+      fat: Math.round((n['fat_100g']||0)*10)/10,
+    };
+    const name = p.product_name || p.generic_name || 'Unnamed product';
+    resultEl.innerHTML = `
+      <div class="result-card">
+        <div class="result-title">${escapeHtml(name)}</div>
+        <div class="result-sub">Per 100g${p.brands?' · '+escapeHtml(p.brands):''}</div>
+        <div class="result-macros">
+          <span>${per100.cals} kcal</span><span>P ${per100.protein}g</span><span>C ${per100.carbs}g</span><span>F ${per100.fat}g</span>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Amount you're eating (grams)</label>
+          <input type="number" id="barcodeGrams" value="100" min="1">
+        </div>
+        <button class="btn btn-primary" onclick='addBarcodeEntry(${JSON.stringify({name,per100}).replace(/'/g,"&#39;")})'>Add to log</button>
+      </div>`;
+  }catch(e){
+    resultEl.innerHTML = `<div class="hint" style="color:var(--warn)">Lookup failed — check your connection and try again.</div>`;
+  }finally{
+    btn.textContent = 'Look up'; btn.disabled = false;
+  }
+}
+function addBarcodeEntry(data){
+  const grams = parseFloat(document.getElementById('barcodeGrams').value)||100;
+  const scale = grams/100;
+  const entry = {
+    name: `${data.name} (${grams}g)`,
+    cals: Math.round(data.per100.cals*scale),
+    protein: Math.round(data.per100.protein*scale*10)/10,
+    carbs: Math.round(data.per100.carbs*scale*10)/10,
+    fat: Math.round(data.per100.fat*scale*10)/10,
+  };
+  logEntry(entry);
+  addFoodToLibrary({...entry, servingLabel:`${grams}g`});
+  showToast(`Added ${data.name}`);
+  closeSheet();
+}
+
+/* AI photo — shared parse helper (used by photo analysis, backfill, and manual paste) */
+function parseFoodLines(raw){
+  const lines = raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  const re = /^(?:MEAL:\s*(Breakfast|Lunch|Dinner|Snack)\s*\|\s*)?FOOD:\s*(.+?)\s*\|\s*CALS:\s*([\d.]+)\s*\|\s*PROTEIN:\s*([\d.]+)\s*g?\s*\|\s*CARBS:\s*([\d.]+)\s*g?\s*\|\s*FAT:\s*([\d.]+)\s*g?/i;
+  const items = [];
+  lines.forEach(l=>{
+    const m = l.match(re);
+    if(m){
+      const item = {name:m[2].trim(), cals:parseFloat(m[3]), protein:parseFloat(m[4]), carbs:parseFloat(m[5]), fat:parseFloat(m[6])};
+      if(m[1]){
+        // normalize to match the Title-case meal names used throughout the app
+        const meal = m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
+        item.meal = meal;
+      }
+      items.push(item);
+    }
+  });
+  return items;
+}
+function renderItemsPreview(items, targetEl){
+  if(items.length===0){
+    targetEl.innerHTML = `<div class="hint" style="color:var(--warn)">Couldn't find any lines in the expected format. Try again, or use the manual paste box below.</div>`;
+    return;
+  }
+  targetEl.innerHTML = `<div class="section-title">Found ${items.length} item${items.length>1?'s':''}</div>` +
+    items.map(it=>`
+      <div class="result-card">
+        <div class="result-title">${escapeHtml(it.name)}${it.meal?` <span class="hint" style="display:inline;color:var(--brass-bright);">· ${it.meal}</span>`:''}</div>
+        <div class="result-macros"><span>${it.cals} kcal</span><span>P ${it.protein}g</span><span>C ${it.carbs}g</span><span>F ${it.fat}g</span></div>
+      </div>
+    `).join('') +
+    `<button class="btn btn-primary" style="margin-top:6px;" onclick='addAIItems(${JSON.stringify(items).replace(/'/g,"&#39;")})'>Add all to log</button>`;
+}
+function copyAIPrompt(){
+  const context = (document.getElementById('aiContextInput').value||'').trim();
+  let text = document.getElementById('aiPromptText').textContent;
+  if(context) text += `\n\nAdditional context from the user (trust this over guesswork): ${context}`;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('Prompt copied')).catch(()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); showToast('Prompt copied'); }catch(e){ showToast('Copy failed — select text manually'); }
+  document.body.removeChild(ta);
+}
+function parseAIPaste(){
+  const raw = document.getElementById('aiPasteInput').value;
+  const items = parseFoodLines(raw);
+  renderItemsPreview(items, document.getElementById('aiParsePreview'));
+}
+function addAIItems(items){
+  items.forEach(it=>{
+    const {meal, ...rest} = it;
+    logEntry(rest, meal);
+    addFoodToLibrary(rest);
+  });
+  showToast(`Added ${items.length} item${items.length>1?'s':''}`);
+  document.getElementById('aiPasteInput').value='';
+  document.getElementById('aiParsePreview').innerHTML='';
+  const backfillPaste = document.getElementById('backfillPasteInput');
+  if(backfillPaste) backfillPaste.value='';
+  const backfillPreview = document.getElementById('backfillParsePreview');
+  if(backfillPreview) backfillPreview.innerHTML='';
+  const backfillInput = document.getElementById('backfillInput');
+  if(backfillInput) backfillInput.value='';
+  aiPhotoState = null;
+  renderAIAutoSection();
+  closeSheet();
+}
+
+/* ---------- Gemini automatic photo analysis ---------- */
+let aiPhotoState = null; // {base64, mime, previewUrl}
+
+function saveGeminiSettings(){
+  const key = document.getElementById('geminiKeyInput').value.trim();
+  const model = (document.getElementById('geminiModelInput').value||'').trim() || state.settings.gemini.model || 'gemini-3.8-flash';
+  state.settings.gemini = {key, model};
+  save(LS_KEYS.settings, state.settings);
+  showToast(key ? 'Gemini key saved' : 'Settings saved');
+  renderAIAutoSection();
+}
+function clearGeminiKey(){
+  state.settings.gemini = {key:'', model: state.settings.gemini.model || 'gemini-3.8-flash'};
+  save(LS_KEYS.settings, state.settings);
+  document.getElementById('geminiKeyInput').value = '';
+  showToast('Key removed');
+  renderAIAutoSection();
+}
+function saveMistralSettings(){
+  const key = document.getElementById('mistralKeyInput').value.trim();
+  const model = document.getElementById('mistralModelInput').value.trim() || 'mistral-medium-latest';
+  state.settings.mistral = {key, model};
+  save(LS_KEYS.settings, state.settings);
+  showToast(key ? 'Mistral key saved' : 'Settings saved');
+  renderAIAutoSection(); renderBackfillAutoSection();
+}
+function clearMistralKey(){
+  state.settings.mistral = {key:'', model: state.settings.mistral.model || 'mistral-medium-latest'};
+  save(LS_KEYS.settings, state.settings);
+  document.getElementById('mistralKeyInput').value = '';
+  showToast('Mistral key removed');
+  renderAIAutoSection(); renderBackfillAutoSection();
+}
+function saveGroqSettings(){
+  const key = document.getElementById('groqKeyInput').value.trim();
+  const model = document.getElementById('groqModelInput').value.trim() || 'qwen/qwen3.8-27b';
+  state.settings.groq = {key, model};
+  save(LS_KEYS.settings, state.settings);
+  showToast(key ? 'Groq key saved' : 'Settings saved');
+  renderAIAutoSection(); renderBackfillAutoSection();
+}
+function clearGroqKey(){
+  state.settings.groq = {key:'', model: state.settings.groq.model || 'qwen/qwen3.8-27b'};
+  save(LS_KEYS.settings, state.settings);
+  document.getElementById('groqKeyInput').value = '';
+  showToast('Groq key removed');
+  renderAIAutoSection(); renderBackfillAutoSection();
+}
+function initGeminiFieldsUI(){
+  const gKeyEl = document.getElementById('groqKeyInput');
+  const gModelEl = document.getElementById('groqModelInput');
+  if(gKeyEl) gKeyEl.value = state.settings.groq.key || '';
+  if(gModelEl) gModelEl.value = state.settings.groq.model || 'qwen/qwen3.8-27b';
+  const keyEl = document.getElementById('geminiKeyInput');
+  const modelEl = document.getElementById('geminiModelInput');
+  if(keyEl) keyEl.value = state.settings.gemini.key || '';
+  if(modelEl) populateGeminiSelect(geminiModelCache || []);
+  const mKeyEl = document.getElementById('mistralKeyInput');
+  const mModelEl = document.getElementById('mistralModelInput');
+  if(mKeyEl) mKeyEl.value = state.settings.mistral.key || '';
+  if(mModelEl) mModelEl.value = state.settings.mistral.model || 'mistral-medium-latest';
+}
+
+function handleAIPhotoSelected(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async e=>{
+    const dataUrl = e.target.result;
+    const small = await downscaleImage(dataUrl);
+    if(small){
+      aiPhotoState = small;
+    } else {
+      aiPhotoState = {base64: dataUrl.split(',')[1], mime: file.type || 'image/jpeg', previewUrl: dataUrl};
+    }
+    renderAIAutoSection();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderAIAutoSection(){
+  const el = document.getElementById('aiAutoSection');
+  if(!el) return;
+  const hasGemini = !!(state.settings.gemini && state.settings.gemini.key);
+  const hasMistral = !!(state.settings.mistral && state.settings.mistral.key);
+  const hasGroq = !!(state.settings.groq && state.settings.groq.key);
+
+  if(!hasGemini && !hasMistral && !hasGroq){
+    el.innerHTML = `<div class="hint">Add a free Groq (or Gemini/Mistral) API key in Settings to snap a photo and auto-fill macros here — otherwise use the manual copy-paste flow below.</div>`;
+    return;
+  }
+
+  let html = `<button class="btn btn-primary" style="margin-bottom:12px;" onclick="document.getElementById('aiPhotoFileInput').click()">📷 Take or choose a meal photo</button>`;
+
+  if(aiPhotoState){
+    html += `<img src="${aiPhotoState.previewUrl}" style="width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:12px;max-height:220px;object-fit:cover;">`;
+    html += `<button class="btn btn-primary" style="margin-bottom:6px;" onclick="analyzeAIPhoto()" id="analyzeBtn">Analyze photo</button>`;
+  }
+  html += `<div id="aiAutoResult"></div>`;
+  el.innerHTML = html;
+}
+
+/* fetch that gives up after a timeout instead of hanging forever on "Analyzing…" */
+async function fetchWithTimeout(url, opts, ms, label){
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), ms);
+  try{
+    return await fetch(url, Object.assign({}, opts, {signal: ctrl.signal}));
+  }catch(e){
+    if(e.name === 'AbortError'){
+      const err = new Error(`${label} took longer than ${Math.round(ms/1000)}s and was cancelled`);
+      err.status = 408; throw err;
+    }
+    const err = new Error(`${label}: network error — ${e.message || 'request blocked or offline'}`);
+    err.status = 0; throw err;
+  }finally{ clearTimeout(timer); }
+}
+
+/* Shrink big camera photos before upload (phone photos are 3–8 MB, which makes requests slow or fail) */
+function downscaleImage(dataUrl, maxDim=1024, quality=0.7){
+  return new Promise(resolve=>{
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const scale = Math.min(1, maxDim/Math.max(img.width, img.height));
+        const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const out = c.toDataURL('image/jpeg', quality);
+        resolve({base64: out.split(',')[1], mime:'image/jpeg', previewUrl: out});
+      }catch(e){ resolve(null); }
+    };
+    img.onerror = ()=>resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+/* ---------- Shared AI call: Gemini first, Mistral as automatic fallback ---------- */
+async function callGeminiAPI(promptText, imagePart, modelOverride){
+  const {key} = state.settings.gemini;
+  const model = modelOverride || state.settings.gemini.model;
+  const parts = [{text: promptText}];
+  if(imagePart) parts.push({inline_data:{mime_type: imagePart.mime, data: imagePart.base64}});
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const send = body => fetchWithTimeout(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}, 20000, 'Gemini');
+  // skip "thinking" — it adds many seconds and isn't needed to read a plate of food
+  let res = await send({contents:[{parts}], generationConfig:{temperature:0.2, thinkingConfig:{thinkingBudget:0}}});
+  let data = await res.json().catch(()=>({}));
+  // some models reject the thinking setting with a vague "invalid argument" — retry plainer requests
+  if(res.status===400){
+    res = await send({contents:[{parts}], generationConfig:{temperature:0.2}});
+    data = await res.json().catch(()=>({}));
+  }
+  if(res.status===400){
+    res = await send({contents:[{parts}]});
+    data = await res.json().catch(()=>({}));
+  }
+  if(!res.ok){
+    const msg = (data.error && data.error.message) || `Gemini request failed (${res.status})`;
+    const err = new Error(msg); err.status = res.status; err.retryAfter = parseRetryAfter(res); throw err;
+  }
+  return data.candidates && data.candidates[0] && data.candidates[0].content
+    ? data.candidates[0].content.parts.map(p=>p.text||'').join('\n') : '';
+}
+async function callGroqAPI(promptText, imagePart){
+  const {key, model} = state.settings.groq;
+  const content = [{type:'text', text: promptText}];
+  if(imagePart) content.push({type:'image_url', image_url:{url:`data:${imagePart.mime};base64,${imagePart.base64}`}});
+  const res = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${key}`},
+    body: JSON.stringify({model, messages:[{role:'user', content}], temperature:0.2})
+  }, 20000, 'Groq');
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg = (data.error && (data.error.message||data.error)) || `Groq request failed (${res.status})`;
+    const err = new Error(typeof msg==='string' ? msg : `Groq request failed (${res.status})`); err.status = res.status; err.retryAfter = parseRetryAfter(res); throw err;
+  }
+  return data.choices && data.choices[0] && data.choices[0].message ? (data.choices[0].message.content||'') : '';
+}
+async function callMistralAPI(promptText, imagePart){
+  const {key, model} = state.settings.mistral;
+  const content = [{type:'text', text: promptText}];
+  if(imagePart) content.push({type:'image_url', image_url:{url:`data:${imagePart.mime};base64,${imagePart.base64}`}});
+  const res = await fetchWithTimeout('https://api.mistral.ai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${key}`},
+    body: JSON.stringify({model, messages:[{role:'user', content}]})
+  }, 30000, 'Mistral');
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg = (data.error && (data.error.message||data.error)) || data.message || `Mistral request failed (${res.status})`;
+    const err = new Error(typeof msg==='string' ? msg : `Mistral request failed (${res.status})`); err.status = res.status; err.retryAfter = parseRetryAfter(res); throw err;
+  }
+  return data.choices && data.choices[0] && data.choices[0].message ? (data.choices[0].message.content||'') : '';
+}
+function parseRetryAfter(res){
+  const h = res.headers && res.headers.get && res.headers.get('retry-after');
+  const n = h ? parseFloat(h) : NaN;
+  return isNaN(n) ? 0 : Math.min(n*1000, 30000);
+}
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+
+/* Retry transient failures. Rate limits (429) wait as long as the provider asks (or a real backoff),
+   instead of hammering the API again after 1-2 seconds — that just keeps you rate limited. */
+async function withRetry(fn, tries=3, onWait){
+  let lastErr;
+  for(let i=0;i<tries;i++){
+    try{ return await fn(); }
+    catch(e){
+      lastErr = e;
+      const transient = [429,500,502,503,504].includes(e.status) || /high demand|overloaded|rate limit|temporar/i.test(e.message||'');
+      if(!transient || i===tries-1) break;
+      const wait = e.retryAfter || (e.status===429 ? 6000*(i+1) : 1500*(i+1)) + Math.random()*500;
+      if(onWait) onWait(Math.round(wait/1000));
+      await sleep(wait);
+    }
+  }
+  throw lastErr;
+}
+
+function populateGeminiSelect(list){
+  const el = document.getElementById('geminiModelInput');
+  if(!el) return;
+  const cur = state.settings.gemini.model;
+  const opts = list.slice();
+  if(cur && !opts.includes(cur)) opts.unshift(cur);
+  el.innerHTML = opts.map(m=>`<option value="${escapeHtml(m)}" ${m===cur?'selected':''}>${escapeHtml(m)}${list.length && !list.includes(m)?' (not found for your key)':''}</option>`).join('');
+  el.onchange = ()=>{
+    state.settings.gemini.model = el.value;
+    save(LS_KEYS.settings, state.settings);
+    showToast('Model set to '+el.value);
+  };
+}
+async function loadGeminiModels(force){
+  const keyEl = document.getElementById('geminiKeyInput');
+  const key = (keyEl && keyEl.value.trim()) || state.settings.gemini.key;
+  const hint = document.getElementById('geminiModelHint');
+  const btn = document.getElementById('loadModelsBtn');
+  if(!key){ showToast('Enter your Gemini key first'); return; }
+  state.settings.gemini.key = key; save(LS_KEYS.settings, state.settings);
+  if(force) geminiModelCache = null;
+  if(btn){ btn.textContent = 'Loading…'; btn.disabled = true; }
+  const list = await discoverGeminiModels();
+  populateGeminiSelect(list);
+  if(hint) hint.textContent = list.length
+    ? `Found ${list.length} models for your key. Pick one — the app uses it first and falls back to the others if it fails.`
+    : "Couldn't load the model list — check the key is correct and you're online.";
+  if(btn){ btn.textContent = 'Load models from my key'; btn.disabled = false; }
+}
+
+/* Ask Google which models this key can actually use, so a wrong/retired model name can't break photo analysis */
+let geminiModelCache = null;
+async function discoverGeminiModels(){
+  if(geminiModelCache) return geminiModelCache;
+  try{
+    const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(state.settings.gemini.key)}`, {}, 15000, 'Gemini model list');
+    const data = await res.json();
+    const list = (data.models||[])
+      .filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+      .map(m=>m.name.replace(/^models\//,''))
+      .filter(n=>/flash/.test(n) && !/(tts|image|live|audio|embedding|robotics|computer|native|thinking-exp|exp)/.test(n));
+    const ver = n=>{ const m=n.match(/gemini-(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):0; };
+    list.sort((a,b)=>{
+      const pa=/preview/.test(a)?1:0, pb=/preview/.test(b)?1:0;
+      if(pa!==pb) return pa-pb;                       // stable before preview
+      const la=/lite/.test(a)?1:0, lb=/lite/.test(b)?1:0;
+      if(ver(a)!==ver(b)) return ver(b)-ver(a);       // newest first
+      return la-lb;
+    });
+    geminiModelCache = list;
+  }catch(e){ geminiModelCache = null; return []; }
+  if(geminiModelCache && !geminiModelCache.length) geminiModelCache = null;
+  return geminiModelCache || [];
+}
+
+async function callAIWithFallback(promptText, imagePart, setStatus){
+  const say = t=>{ if(setStatus) setStatus(t); };
+  const hasGroq = !!(state.settings.groq && state.settings.groq.key);
+  const hasGemini = !!(state.settings.gemini && state.settings.gemini.key);
+  const hasMistral = !!(state.settings.mistral && state.settings.mistral.key);
+  const errs = [];
+  let attempted = 0;
+
+  if(hasGroq){
+    attempted++;
+    try{
+      say('Asking Groq…');
+      const text = await callGroqAPI(promptText, imagePart);
+      return {text, provider:'Groq', usedFallback:false};
+    }catch(e){ errs.push(`Groq: ${e.message}`); }
+  }
+
+  if(hasGemini){
+    attempted++;
+    // configured model first, then whatever this key can really use (each model has its own quota)
+    let models = [state.settings.gemini.model];
+    let triedDiscovery = false, firstErr = null;
+    for(let idx=0; idx<models.length && idx<4; idx++){
+      const m = models[idx];
+      try{
+        say(`Asking Gemini (${m})…`);
+        const text = await callGeminiAPI(promptText, imagePart, m);
+        if(m !== state.settings.gemini.model){ state.settings.gemini.model = m; save(LS_KEYS.settings, state.settings); }
+        return {text, provider:'Gemini', usedFallback: errs.length>0};
+      }catch(e){
+        if(!firstErr) firstErr = `${m}: ${e.message}`;
+        if(!triedDiscovery){
+          triedDiscovery = true;
+          const found = await discoverGeminiModels();
+          models = models.concat(found.filter(x=>!models.includes(x)));
+        }
+      }
+    }
+    errs.push(`Gemini: ${firstErr || 'unavailable'}`);
+  }
+
+  if(hasMistral){
+    attempted++;
+    try{
+      say('Trying Mistral…');
+      const text = await withRetry(()=>callMistralAPI(promptText, imagePart), 3, s=>say(`Mistral rate limited — waiting ${s}s…`));
+      return {text, provider:'Mistral', usedFallback: errs.length>0};
+    }catch(e){ errs.push(`Mistral: ${e.message}`); }
+  }
+
+  if(!attempted) throw new Error('No AI provider configured — add a free Groq, Gemini or Mistral API key in Settings.');
+  throw new Error(errs.join(' — '));
+}
+
+async function analyzeAIPhoto(){
+  if(!aiPhotoState){ showToast('Choose a photo first'); return; }
+  const btn = document.getElementById('analyzeBtn');
+  const resultEl = document.getElementById('aiAutoResult');
+  if(btn){ btn.textContent = 'Analyzing…'; btn.disabled = true; }
+  resultEl.innerHTML = '';
+  let promptText = document.getElementById('aiPromptText').textContent;
+  const context = (document.getElementById('aiContextInput').value||'').trim();
+  if(context) promptText += `\n\nAdditional context from the user (trust this over guesswork): ${context}`;
+  try{
+    const {text, usedFallback, provider} = await callAIWithFallback(promptText, {mime: aiPhotoState.mime, base64: aiPhotoState.base64}, t=>{ if(btn) btn.textContent = t; });
+    const items = parseFoodLines(text);
+    renderItemsPreview(items, resultEl);
+    if(usedFallback) showToast('Used '+provider+' as a backup');
+  }catch(e){
+    resultEl.innerHTML = `<div class="hint" style="color:var(--warn)">${escapeHtml(e.message || "Couldn't reach any AI provider — check your connection and try again.")}</div>`;
+  }finally{
+    if(btn){ btn.textContent = 'Analyze photo'; btn.disabled = false; }
+  }
+}
+
+/* ---------- Backfill: log a whole day's meals from free text, meal-tagged ---------- */
+function buildBackfillPrompt(listText){
+  return `Here is a list of what someone ate today, grouped under meal headings (Breakfast, Lunch, Dinner, Snack — not all meals may be present, and some may say "skipped" or be blank, which you should just ignore).
+
+For each actual food item, output ONE line in exactly this format, nothing else before or after, no headers, no extra commentary:
+MEAL: [Breakfast|Lunch|Dinner|Snack] | FOOD: [name] | CALS: [number] | PROTEIN: [number]g | CARBS: [number]g | FAT: [number]g
+
+Use your best nutrition knowledge to estimate reasonable macros for typical portion sizes when a size isn't given. Keep each item under its stated meal heading.
+
+Here is the list:
+${listText}`;
+}
+function renderBackfillAutoSection(){
+  const el = document.getElementById('backfillAutoSection');
+  if(!el) return;
+  const hasKey = !!((state.settings.gemini && state.settings.gemini.key) || (state.settings.mistral && state.settings.mistral.key) || (state.settings.groq && state.settings.groq.key));
+  if(!hasKey){
+    el.innerHTML = `<div class="hint">Add a free Groq (or Gemini/Mistral) API key in Settings to have this filled in automatically — otherwise use the manual copy-paste flow below.</div>`;
+    return;
+  }
+  el.innerHTML = `<button class="btn btn-primary" style="margin-bottom:16px;" onclick="analyzeBackfillText()" id="backfillAnalyzeBtn">Analyze text</button><div id="backfillAutoResult"></div>`;
+}
+async function analyzeBackfillText(){
+  const listText = (document.getElementById('backfillInput').value||'').trim();
+  if(!listText){ showToast('List what you ate first'); return; }
+  const btn = document.getElementById('backfillAnalyzeBtn');
+  const resultEl = document.getElementById('backfillAutoResult');
+  if(btn){ btn.textContent = 'Analyzing…'; btn.disabled = true; }
+  if(resultEl) resultEl.innerHTML = '';
+  try{
+    const {text, usedFallback, provider} = await callAIWithFallback(buildBackfillPrompt(listText), null, t=>{ if(btn) btn.textContent = t; });
+    const items = parseFoodLines(text);
+    if(resultEl) renderItemsPreview(items, resultEl);
+    if(usedFallback) showToast('Used '+provider+' as a backup');
+  }catch(e){
+    if(resultEl) resultEl.innerHTML = `<div class="hint" style="color:var(--warn)">${escapeHtml(e.message || "Couldn't reach any AI provider — check your connection and try again.")}</div>`;
+  }finally{
+    if(btn){ btn.textContent = 'Analyze text'; btn.disabled = false; }
+  }
+}
+function copyBackfillPrompt(){
+  const listText = (document.getElementById('backfillInput').value||'').trim();
+  if(!listText){ showToast('List what you ate first'); return; }
+  const text = buildBackfillPrompt(listText);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('Prompt copied')).catch(()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function parseBackfillPaste(){
+  const raw = document.getElementById('backfillPasteInput').value;
+  const items = parseFoodLines(raw);
+  renderItemsPreview(items, document.getElementById('backfillParsePreview'));
+}
+let calcState = {sex:'male'};
+function setCalcField(field, val){
+  calcState[field]=val;
+  document.getElementById('sexM').classList.toggle('active', val==='male');
+  document.getElementById('sexF').classList.toggle('active', val==='female');
+  updateCalcPreview();
+}
+function setTargetMode(mode){
+  document.getElementById('targetModeCalc').classList.toggle('active', mode==='calc');
+  document.getElementById('targetModeManual').classList.toggle('active', mode==='manual');
+  document.getElementById('calcMode').style.display = mode==='calc'?'block':'none';
+  document.getElementById('manualMode').style.display = mode==='manual'?'block':'none';
+}
+function setUnitSystem(sys){
+  state.settings.unitSystem = sys;
+  save(LS_KEYS.settings, state.settings);
+  ['unitMetric','unitImperial','settingsUnitMetric','settingsUnitImperial'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('active', id.toLowerCase().includes(sys));
+  });
+  const wEl = document.getElementById('calcWeight'), hEl = document.getElementById('calcHeight');
+  if(sys==='imperial'){
+    document.getElementById('weightLabel').textContent='Weight (lb)';
+    document.getElementById('heightLabel').textContent='Height (in)';
+    wEl.value = Math.round((parseFloat(wEl.value)||75) * 2.20462 *10)/10;
+    hEl.value = Math.round((parseFloat(hEl.value)||178) / 2.54 *10)/10;
+  } else {
+    document.getElementById('weightLabel').textContent='Weight (kg)';
+    document.getElementById('heightLabel').textContent='Height (cm)';
+    wEl.value = Math.round((parseFloat(wEl.value)||165)/2.20462*10)/10;
+    hEl.value = Math.round((parseFloat(hEl.value)||70)*2.54*10)/10;
+  }
+  updateCalcPreview();
+  renderWeightCard();
+}
+function getWeightKg(){
+  const v = parseFloat(document.getElementById('calcWeight').value)||0;
+  return state.settings.unitSystem==='imperial' ? v/2.20462 : v;
+}
+function getHeightCm(){
+  const v = parseFloat(document.getElementById('calcHeight').value)||0;
+  return state.settings.unitSystem==='imperial' ? v*2.54 : v;
+}
+const PROTEIN_RANGES = {
+  metric:   {min:1.4, max:2.4, step:0.1,  default:1.8, unit:'g/kg'},
+  imperial: {min:0.6, max:1.1, step:0.05, default:0.8, unit:'g/lb'}
+};
+function applyProteinRangeToSlider(){
+  const r = PROTEIN_RANGES[state.settings.unitSystem];
+  const slider = document.getElementById('calcProteinRate');
+  const prevSys = slider.dataset.unit;
+  slider.min = r.min; slider.max = r.max; slider.step = r.step;
+  // only reset to the default when actually switching systems, not on every render
+  if(prevSys !== state.settings.unitSystem){
+    slider.value = r.default;
+    slider.dataset.unit = state.settings.unitSystem;
+  }
+}
+function computeTargets(){
+  const age = parseFloat(document.getElementById('calcAge').value)||25;
+  const kg = getWeightKg();
+  const cm = getHeightCm();
+  const activity = parseFloat(document.getElementById('calcActivity').value);
+  const goal = document.getElementById('calcGoal').value;
+  const proteinRate = parseFloat(document.getElementById('calcProteinRate').value);
+  // protein is calculated directly against the bodyweight figure in the unit currently
+  // shown on screen (lb with g/lb, kg with g/kg) — no silent kg conversion for this part
+  const rawWeight = parseFloat(document.getElementById('calcWeight').value)||0;
+
+  let bmr = calcState.sex==='male'
+    ? 10*kg + 6.25*cm - 5*age + 5
+    : 10*kg + 6.25*cm - 5*age - 161;
+  let tdee = bmr * activity;
+
+  let calories = tdee;
+  if(goal==='bulk') calories = tdee*1.10;
+  if(goal==='cut') calories = tdee*0.80;
+
+  const protein = Math.round(rawWeight*proteinRate);
+  const fat = Math.round((calories*0.27)/9);
+  const carbsCals = calories - (protein*4) - (fat*9);
+  const carbs = Math.max(0, Math.round(carbsCals/4));
+
+  return {calories:Math.round(calories), protein, carbs, fat};
+}
+function updateCalcPreview(){
+  applyProteinRangeToSlider();
+  const unitLabel = PROTEIN_RANGES[state.settings.unitSystem].unit;
+  document.getElementById('proteinLabel').textContent = `Protein target — ${document.getElementById('calcProteinRate').value} ${unitLabel} bodyweight`;
+  const t = computeTargets();
+  document.getElementById('calcPreview').innerHTML = `
+    <div class="card" style="padding:10px;text-align:center;margin:0;"><div class="mono" style="font-size:18px;color:var(--brass-bright)">${t.calories}</div><div class="section-title" style="margin:4px 0 0;">kcal</div></div>
+    <div class="card" style="padding:10px;text-align:center;margin:0;"><div class="mono" style="font-size:18px;color:var(--oxblood)">${t.protein}g</div><div class="section-title" style="margin:4px 0 0;">protein</div></div>
+    <div class="card" style="padding:10px;text-align:center;margin:0;"><div class="mono" style="font-size:18px;color:var(--olive)">${t.carbs}g</div><div class="section-title" style="margin:4px 0 0;">carbs</div></div>
+    <div class="card" style="padding:10px;text-align:center;margin:0;"><div class="mono" style="font-size:18px;color:var(--brass)">${t.fat}g</div><div class="section-title" style="margin:4px 0 0;">fat</div></div>
+  `;
+}
+function applyCalculatedTargets(){
+  state.targets = computeTargets();
+  save(LS_KEYS.targets, state.targets);
+  showToast('Targets updated');
+  renderToday();
+}
+function applyManualTargets(){
+  state.targets = {
+    calories: parseFloat(document.getElementById('manCals').value)||state.targets.calories,
+    protein: parseFloat(document.getElementById('manProtein').value)||state.targets.protein,
+    carbs: parseFloat(document.getElementById('manCarbs').value)||state.targets.carbs,
+    fat: parseFloat(document.getElementById('manFat').value)||state.targets.fat,
+  };
+  save(LS_KEYS.targets, state.targets);
+  showToast('Targets updated');
+  renderToday();
+}
+
+/* ---------- Settings: export / import / clear ---------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `plates-backup-${todayKey()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup downloaded');
+}
+function importData(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(data.targets) state.targets = data.targets;
+      if(data.foods) state.foods = data.foods;
+      if(data.logs) state.logs = data.logs;
+      if(data.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings, {
+        sections:Object.assign({}, DEFAULT_SETTINGS.sections, data.settings.sections||{}),
+        gemini:Object.assign({}, DEFAULT_SETTINGS.gemini, data.settings.gemini||{}),
+        mistral:Object.assign({}, DEFAULT_SETTINGS.mistral, data.settings.mistral||{}),
+        groq:Object.assign({}, DEFAULT_SETTINGS.groq, data.settings.groq||{})
+      });
+      if(data.weightLog) state.weightLog = data.weightLog;
+      if(data.waterLog) state.waterLog = data.waterLog;
+      save(LS_KEYS.targets, state.targets); save(LS_KEYS.foods, state.foods);
+      save(LS_KEYS.logs, state.logs); save(LS_KEYS.settings, state.settings);
+      save(LS_KEYS.weight, state.weightLog); save(LS_KEYS.water, state.waterLog);
+      document.documentElement.setAttribute('data-theme', state.settings.theme==='iron' ? '' : state.settings.theme);
+      renderThemeSwatches();
+      if(state.settings.unitSystem==='imperial') document.getElementById('unitImperial').click(); else document.getElementById('unitMetric').click();
+      showToast('Backup restored');
+      renderToday();
+    }catch(err){ showToast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+function clearAllData(){
+  if(!confirm('This permanently erases all logged food, saved foods, weight history, and targets on this device. Continue?')) return;
+  Object.values(LS_KEYS).forEach(k=>localStorage.removeItem(k));
+  state = {
+    targets:{...DEFAULT_TARGETS}, foods:[], logs:{},
+    settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    weightLog:{}, waterLog:{},
+    currentDate: todayKey(), addMeal:'Breakfast'
+  };
+  document.documentElement.setAttribute('data-theme', '');
+  document.getElementById('unitMetric').click();
+  renderThemeSwatches();
+  showToast('All data erased');
+  renderToday();
+}
+
+/* ---------- Utilities ---------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  if(!load(LS_KEYS.targets,null)) save(LS_KEYS.targets, DEFAULT_TARGETS);
+  document.documentElement.setAttribute('data-theme', state.settings.theme==='iron' ? '' : state.settings.theme);
+  renderThemeSwatches();
+  const metaInit = document.querySelector('meta[name="theme-color"]');
+  if(metaInit) metaInit.setAttribute('content', THEME_BG[state.settings.theme] || '#1A1614');
+  if(state.settings.unitSystem==='imperial'){
+    document.getElementById('unitImperial').click();
+  }
+  renderToday();
+  updateCalcPreview();
+  initGeminiFieldsUI();
+  if(state.settings.gemini && state.settings.gemini.key) discoverGeminiModels();
+})();
+
+/* ---------- Offline support ---------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
