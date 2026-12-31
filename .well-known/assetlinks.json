@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.chapoisbetter.twa",
+        "sha256_cert_fingerprints": ["F7:E7:2A:0A:23:2B:25:DD:08:AF:88:A8:B9:11:17:0B:F3:6B:A1:78:22:A0:22:30:B8:27:04:EC:20:4A:C8:DE"]
+      }
+    }]
