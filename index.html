@@ -315,6 +315,19 @@ h1,h2,h3,.display{
 .stat-card{margin:0;padding:14px;}
 .stat-head{display:flex;justify-content:space-between;align-items:baseline;}
 .stat-num{font-family:'IBM Plex Mono';font-size:22px;color:var(--ink);}
+.wiz{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;overflow-y:auto;}
+.wiz.active{display:block;}
+.wiz-inner{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom));}
+.wiz-bar{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:12px 0 20px;}
+.wiz-bar div{height:100%;background:var(--brass);transition:width .25s;}
+.wiz h2{font-size:30px;margin-bottom:8px;}
+.wiz .wiz-sub{font-size:13px;color:var(--ink-dim);line-height:1.5;margin-bottom:16px;}
+.wiz-opt{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;color:var(--ink);font-family:'Inter';font-size:15px;font-weight:600;cursor:pointer;}
+.wiz-opt small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-dim);margin-top:3px;}
+.wiz-opt.sel{border-color:var(--brass-bright);box-shadow:0 0 0 1px var(--brass-bright) inset;}
+.wiz-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0 14px;}
+.wiz-days button{padding:10px 0;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-dim);font-weight:600;font-size:12px;}
+.wiz-days button.sel{background:var(--brass);border-color:var(--brass);color:var(--on-accent);}
 .icon-btn{width:38px;height:38px;padding:0;border-radius:10px;flex-shrink:0;font-size:18px;}
 </style>
 </head>
@@ -412,6 +425,12 @@ h1,h2,h3,.display{
   <div class="seg" style="margin-bottom:18px;">
     <button id="targetModeCalc" class="active" onclick="setTargetMode('calc')">Calculator</button>
     <button id="targetModeManual" onclick="setTargetMode('manual')">Manual</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:19px;">Guided setup</div>
+    <div class="hint" style="margin-top:0;">Answer a few questions about your body, activity, training and goal to get more personal targets.</div>
+    <button class="btn btn-primary" onclick="openWizard()">Start guided setup</button>
   </div>
 
   <div id="calcMode">
@@ -751,6 +770,8 @@ Snack: protein shake, banana"></textarea>
   <div id="quickSheetBody"></div>
 </div>
 
+<div class="wiz" id="wizard"><div class="wiz-inner" id="wizardBody"></div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -772,7 +793,7 @@ const THEMES = [
   {id:'verdant', name:'Verdant'},
   {id:'chalk', name:'Chalk'},
 ];
-const LS_KEYS = {targets:'plates_targets', foods:'plates_foods', logs:'plates_logs', settings:'plates_settings', weight:'plates_weight', water:'plates_water'};
+const LS_KEYS = {targets:'plates_targets', foods:'plates_foods', logs:'plates_logs', settings:'plates_settings', weight:'plates_weight', water:'plates_water', profile:'plates_profile'};
 
 function load(key, fallback){
   try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -798,6 +819,7 @@ let state = {
   })(),
   weightLog: load(LS_KEYS.weight, {}),
   waterLog: load(LS_KEYS.water, {}),
+  profile: load(LS_KEYS.profile, null),
   currentDate: todayKey(),
   addMeal: 'Breakfast'
 };
@@ -858,8 +880,20 @@ function dayTotals(key){
   },{calories:0,protein:0,carbs:0,fat:0});
 }
 
+/* Targets for one day. Same as state.targets unless guided setup added higher-calorie days. */
+function targetsFor(key){
+  const base = state.targets;
+  const sh = state.profile && state.profile.shift;
+  if(!sh || !sh.active) return base;
+  const delta = sh.days.includes(keyToDate(key).getDay()) ? sh.up : -sh.down;
+  const t = Object.assign({}, base, {calories: base.calories + delta});
+  if(sh.macro==='fat') t.fat = Math.max(0, base.fat + Math.round(delta/9));
+  else t.carbs = Math.max(0, base.carbs + Math.round(delta/4));
+  return t;
+}
+
 function renderPlateRing(totals){
-  const t = state.targets;
+  const t = targetsFor(state.currentDate);
   const svg = document.getElementById('plateSvg');
   const R = 100, cx=110, cy=110;
   const rings = [
@@ -888,7 +922,7 @@ function renderPlateRing(totals){
 }
 
 function renderMacroBars(totals){
-  const t = state.targets;
+  const t = targetsFor(state.currentDate);
   const rows = [
     {label:'Protein', val:totals.protein, max:t.protein, color:'var(--oxblood)'},
     {label:'Carbs', val:totals.carbs, max:t.carbs, color:'var(--olive)'},
@@ -1143,11 +1177,11 @@ function renderHistory(){
     days.push(todayKey(d));
   }
   const t = state.targets;
-  const max = Math.max(t.calories, ...days.map(k=>dayTotals(k).calories), 1);
+  const max = Math.max(...days.map(k=>targetsFor(k).calories), ...days.map(k=>dayTotals(k).calories), 1);
   document.getElementById('histChart').innerHTML = days.map(k=>{
     const cals = dayTotals(k).calories;
     const h = Math.max(3, (cals/max)*140);
-    const over = cals > t.calories;
+    const over = cals > targetsFor(k).calories;
     const d = keyToDate(k);
     return `<div class="hist-col">
       <div class="hist-bar ${over?'over':''}" style="height:${h}px"></div>
@@ -1899,6 +1933,7 @@ function updateCalcPreview(){
 function applyCalculatedTargets(){
   state.targets = computeTargets();
   save(LS_KEYS.targets, state.targets);
+  stopCalorieShift();
   showToast('Targets updated');
   renderToday();
 }
@@ -1910,13 +1945,14 @@ function applyManualTargets(){
     fat: parseFloat(document.getElementById('manFat').value)||state.targets.fat,
   };
   save(LS_KEYS.targets, state.targets);
+  stopCalorieShift();
   showToast('Targets updated');
   renderToday();
 }
 
 /* ---------- Settings: export / import / clear ---------- */
 function exportData(){
-  const blob = new Blob([JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog}, null, 2)], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog,profile:state.profile}, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `plates-backup-${todayKey()}.json`;
@@ -1931,7 +1967,11 @@ function importData(evt){
   reader.onload = e=>{
     try{
       const data = JSON.parse(e.target.result);
-      if(data.targets) state.targets = data.targets;
+      if(data.targets){
+        state.targets = data.targets;
+        state.profile = data.profile || null;   // older backups have no profile
+        save(LS_KEYS.profile, state.profile);
+      }
       if(data.foods) state.foods = data.foods;
       if(data.logs) state.logs = data.logs;
       if(data.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings, {
@@ -1948,6 +1988,7 @@ function importData(evt){
       document.documentElement.setAttribute('data-theme', state.settings.theme==='iron' ? '' : state.settings.theme);
       renderThemeSwatches();
       if(state.settings.unitSystem==='imperial') document.getElementById('unitImperial').click(); else document.getElementById('unitMetric').click();
+      fillCalculatorFromProfile();
       showToast('Backup restored');
       renderToday();
     }catch(err){ showToast('Invalid backup file'); }
@@ -1961,7 +2002,7 @@ function clearAllData(){
   state = {
     targets:{...DEFAULT_TARGETS}, foods:[], logs:{},
     settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-    weightLog:{}, waterLog:{},
+    weightLog:{}, waterLog:{}, profile:null,
     currentDate: todayKey(), addMeal:'Breakfast'
   };
   document.documentElement.setAttribute('data-theme', '');
@@ -1969,6 +2010,275 @@ function clearAllData(){
   renderThemeSwatches();
   showToast('All data erased');
   renderToday();
+}
+
+/* ---------- Guided setup ---------- */
+let wiz = null, wizStep = 0;
+const WIZ_STEPS = ['intro','sex','age','height','weight','bodyfat','exercise','steps','cardio','lifting','expenditure','goal','targetWeight','rate','diet','training','protein','shift','summary'];
+const LEVELS = [['none','None','Never really done it'],['beginner','Beginner','Under about 1 year'],['intermediate','Intermediate','About 1 to 4 years'],['advanced','Advanced','4+ years of consistent training']];
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function stopCalorieShift(){
+  if(state.profile && state.profile.shift){
+    state.profile.shift.active = false;
+    save(LS_KEYS.profile, state.profile);
+  }
+}
+function isImp(){ return wiz.units==='imperial'; }
+function wUnit(){ return isImp() ? 'lb' : 'kg'; }
+function wShow(kg){ return kg ? Math.round((isImp()?kg*2.20462:kg)*10)/10 : ''; }
+
+function openWizard(){
+  const latest = getLatestWeightEntry();
+  const prev = (state.profile && state.profile.answers) || {};
+  wiz = Object.assign({sex:'', age:'', units:state.settings.unitSystem, cm:0, kg:0, bf:null, exercise:'', steps:'', cardio:'', lifting:'',
+    tdeeOverride:0, goal:'', targetKg:0, rate:0, diet:'', training:'', protein:'', shiftMode:'even', shiftDays:[]}, JSON.parse(JSON.stringify(prev)));
+  wiz.units = state.settings.unitSystem;
+  if(latest) wiz.kg = latest.kg;
+  wizStep = 0;
+  document.getElementById('wizard').classList.add('active');
+  renderWizard();
+}
+function closeWizard(){
+  document.getElementById('wizard').classList.remove('active');
+  state.settings.setupSeen = true;
+  save(LS_KEYS.settings, state.settings);
+}
+
+function wizOptions(field, list){
+  return list.map(([val,title,sub])=>`<button class="wiz-opt ${wiz[field]===val?'sel':''}" onclick="wizPick('${field}','${val}')">${title}${sub?`<small>${sub}</small>`:''}</button>`).join('');
+}
+function wizPick(field, val){
+  const numeric = ['bf'];
+  const v = numeric.includes(field) ? parseFloat(val) : val;
+  if(field==='goal' && wiz.goal!==v){ wiz.rate = 0; wiz.targetKg = 0; }
+  wiz[field] = v;
+  renderWizard();
+}
+function wizInput(id, label, value){
+  return `<div class="field"><label>${label}</label><input type="number" inputmode="decimal" id="${id}" value="${value}"></div>`;
+}
+function wizNum(id){ const el = document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+
+/* copy typed boxes into the answers before leaving or redrawing a step */
+function wizReadInputs(){
+  const step = WIZ_STEPS[wizStep];
+  if(step==='age') wiz.age = wizNum('wAge');
+  if(step==='height') wiz.cm = isImp() ? (wizNum('wFt')*12 + wizNum('wIn'))*2.54 : wizNum('wCm');
+  if(step==='weight'){ const v = wizNum('wKg'); wiz.kg = isImp() ? v/2.20462 : v; }
+  if(step==='bodyfat'){ const v = wizNum('wBf'); if(v) wiz.bf = v; }
+  if(step==='expenditure'){
+    const v = Math.round(wizNum('wTdee'));
+    wiz.tdeeOverride = (v && v!==wizEstimate()) ? v : 0;
+  }
+  if(step==='targetWeight'){ const v = wizNum('wTarget'); wiz.targetKg = isImp() ? v/2.20462 : v; }
+}
+function wizUnits(u){ wizReadInputs(); wiz.units = u; renderWizard(); }
+function unitSeg(){
+  return `<div class="seg" style="margin-bottom:14px;"><button class="${isImp()?'':'active'}" onclick="wizUnits('metric')">Metric (kg/cm)</button><button class="${isImp()?'active':''}" onclick="wizUnits('imperial')">Imperial (lb/ft)</button></div>`;
+}
+
+/* ----- the math ----- */
+function wizBmr(){
+  const mifflin = 10*wiz.kg + 6.25*wiz.cm - 5*wiz.age + (wiz.sex==='male'?5:-161);
+  if(!(wiz.bf>0)) return mifflin;
+  const katch = 370 + 21.6*wiz.kg*(1-wiz.bf/100);
+  return (mifflin + katch)/2;
+}
+function wizEstimate(){
+  const stepMult = {low:1.25, some:1.35, active:1.45, very:1.6}[wiz.steps] || 1.35;
+  const sessions = {'0':0, '1-3':2, '4-6':5, '7+':7}[wiz.exercise] || 0;
+  const lvl = {none:0, beginner:0, intermediate:1, advanced:2};
+  const bonus = Math.max(lvl[wiz.cardio]||0, lvl[wiz.lifting]||0);
+  const perSession = wiz.kg * (3.5 + bonus*0.5);
+  return Math.round((wizBmr()*stepMult + sessions*perSession/7)/10)*10;
+}
+function wizTdee(){ return wiz.tdeeOverride || wizEstimate(); }
+function wizDefaultRate(){
+  if(wiz.goal==='lose') return 0.5;
+  return ({none:0.35, beginner:0.35, intermediate:0.25, advanced:0.15})[wiz.lifting] || 0.25;
+}
+function wizFloor(){ return wiz.sex==='male' ? 1500 : 1200; }
+function wizResult(){
+  const tdee = wizTdee();
+  const daily = wiz.goal==='maintain' ? 0 : wiz.kg*(wiz.rate/100)*7700/7;
+  const floor = wizFloor();
+  let calories = wiz.goal==='lose' ? tdee-daily : tdee+daily;
+  let floored = false;
+  if(wiz.goal==='lose' && calories<floor){ calories = Math.min(floor, tdee); floored = true; }
+  calories = Math.round(calories/10)*10;
+
+  // for higher body fat, base protein on lean mass so the number stays realistic
+  const ref = wiz.bf>0 ? Math.min(wiz.kg, wiz.kg*(1-wiz.bf/100)/0.8) : wiz.kg;
+  let protein = Math.round(ref * ({low:1.4, moderate:1.7, high:2.0, veryhigh:2.4})[wiz.protein]);
+  protein = Math.min(protein, Math.round(calories*0.4/4));
+
+  let fat, carbs;
+  const fatMin = Math.round(ref*0.6);
+  if(wiz.diet==='keto'){ carbs = 30; fat = Math.round((calories - protein*4 - carbs*4)/9); }
+  else if(wiz.diet==='lowcarb'){ carbs = Math.round(calories*0.2/4); fat = Math.round((calories - protein*4 - carbs*4)/9); }
+  else {
+    fat = Math.max(fatMin, Math.round(calories*(wiz.diet==='lowfat'?0.2:0.3)/9));
+    carbs = Math.round((calories - protein*4 - fat*9)/4);
+  }
+  fat = Math.max(0,fat); carbs = Math.max(0,carbs);
+
+  let shift = null;
+  const n = wiz.shiftDays.length;
+  if(wiz.shiftMode==='shift' && n>0 && n<7){
+    let up = calories*0.10;
+    if(calories - up*n/(7-n) < floor) up = Math.max(0, (calories-floor)*(7-n)/n);
+    up = Math.round(up);
+    if(up>0) shift = {active:true, days:wiz.shiftDays.slice(), up, down:Math.round(up*n/(7-n)), macro: wiz.diet==='keto'?'fat':'carbs'};
+  }
+  return {targets:{calories, protein, carbs, fat}, tdee, floored, shift};
+}
+
+/* ----- screens ----- */
+function wizScreen(step){
+  if(step==='intro') return ['Let\'s set you up', `About 2 minutes. Your answers stay on this device. These are estimates, not medical advice.`, ''];
+  if(step==='sex') return ['Biological sex', 'Used to estimate how much energy your body burns.', wizOptions('sex',[['male','Male'],['female','Female']])];
+  if(step==='age') return ['How old are you?', '', wizInput('wAge','Age in years', wiz.age||'')];
+  if(step==='height'){
+    const inches = wiz.cm ? Math.round(wiz.cm/2.54) : 0;
+    return ['How tall are you?', '', unitSeg() + (isImp()
+      ? `<div class="grid-2">${wizInput('wFt','Feet', inches?Math.floor(inches/12):'')}${wizInput('wIn','Inches', inches?inches%12:'')}</div>`
+      : wizInput('wCm','Height (cm)', wiz.cm?Math.round(wiz.cm):''))];
+  }
+  if(step==='weight') return ['What do you weigh?', 'Best measured in the morning, after the bathroom, before eating.', unitSeg() + wizInput('wKg',`Weight (${wUnit()})`, wShow(wiz.kg))];
+  if(step==='bodyfat'){
+    const list = wiz.sex==='female'
+      ? [[18,'About 15–20%','Athletic, visible muscle definition'],[24,'About 21–27%','Fit, slight definition'],[31,'About 28–35%','Softer, little definition'],[40,'About 36% or more','Higher body fat']]
+      : [[10,'About 8–12%','Visible abs'],[16,'About 13–19%','Fit, faint abs'],[24,'About 20–27%','Soft stomach, no abs'],[32,'About 28% or more','Higher body fat']];
+    return ['Body fat estimate', 'A rough guess is fine. If you are not sure, choose the last option.',
+      list.map(([v,t,d])=>`<button class="wiz-opt ${wiz.bf===v?'sel':''}" onclick="wizPick('bf','${v}')">${t}<small>${d}</small></button>`).join('')
+      + `<button class="wiz-opt ${wiz.bf===0?'sel':''}" onclick="wizPick('bf','0')">Not sure</button>`
+      + wizInput('wBf','Or type a measured % (optional)', (wiz.bf>0 && !list.some(x=>x[0]===wiz.bf))?wiz.bf:'')];
+  }
+  if(step==='exercise') return ['How often do you exercise?', 'Workouts per week.', wizOptions('exercise',[['0','0 sessions'],['1-3','1 to 3 sessions'],['4-6','4 to 6 sessions'],['7+','7 or more sessions']])];
+  if(step==='steps') return ['How active is your day?', 'Tip: open Samsung Health and check your average daily steps.', wizOptions('steps',[['low','Under 5,000 steps','Mostly sitting'],['some','5,000 to 8,000 steps','Some walking'],['active','8,000 to 12,000 steps','On your feet a lot'],['very','Over 12,000 steps','Very active job or lifestyle']])];
+  if(step==='cardio') return ['Cardio experience', '', wizOptions('cardio', LEVELS)];
+  if(step==='lifting') return ['Lifting experience', '', wizOptions('lifting', LEVELS)];
+  if(step==='expenditure') return ['Your estimated daily burn', `We estimate you burn about <b>${wizEstimate()}</b> calories a day. If you already know your real maintenance calories from tracking, change the number.`, wizInput('wTdee','Calories burned per day', wizTdee())];
+  if(step==='goal') return ['What is your goal?', '', wizOptions('goal', wiz.age<18
+    ? [['maintain','Maintain weight','Under 18: talk to a doctor before trying to lose or gain']]
+    : [['lose','Lose fat'],['maintain','Maintain weight'],['gain','Gain muscle']])];
+  if(step==='targetWeight') return ['Goal weight', `You are ${wShow(wiz.kg)} ${wUnit()} now.`, wizInput('wTarget',`Goal weight (${wUnit()})`, wShow(wiz.targetKg))];
+  if(step==='rate'){
+    const lose = wiz.goal==='lose';
+    if(!wiz.rate) wiz.rate = wizDefaultRate();
+    return ['How fast?', 'Slower is easier to stick to and protects muscle when losing, and limits fat gain when bulking.',
+      `<input type="range" id="wRate" style="width:100%;accent-color:var(--brass);" min="${lose?0.25:0.1}" max="${lose?1:0.5}" step="0.05" value="${wiz.rate}" oninput="wizRate(this.value)"><div class="card" id="wRateInfo" style="margin-top:12px;">${wizRateText()}</div>`];
+  }
+  if(step==='diet') return ['Diet style', '', wizOptions('diet',[['balanced','Balanced','A mix of carbs and fat'],['lowfat','Low fat','More carbs'],['lowcarb','Low carb','More fat'],['keto','Keto','About 30 g carbs a day']])];
+  if(step==='training') return ['What training will you do?', '', wizOptions('training',[['lifting','Lifting'],['cardio','Cardio'],['both','Lifting and cardio'],['none','Neither right now']])];
+  if(step==='protein'){
+    const rec = (wiz.training==='lifting'||wiz.training==='both') ? 'high' : 'moderate';
+    if(!wiz.protein) wiz.protein = rec;
+    return ['Protein preference', '', wizOptions('protein',[['low','Low'],['moderate','Moderate'],['high','High'],['veryhigh','Very high']].map(x=>[x[0],x[1]+(x[0]===rec?' (suggested)':''),'']))];
+  }
+  if(step==='shift'){
+    return ['Spread your calories', 'Same total for the week either way.', wizOptions('shiftMode',[['even','Same every day'],['shift','More on certain days','For example training days or weekends (about +10%)']])
+      + (wiz.shiftMode==='shift' ? `<div class="wiz-sub">Tap your higher days (1 to 6):</div><div class="wiz-days">${DAY_NAMES.map((d,i)=>`<button class="${wiz.shiftDays.includes(i)?'sel':''}" onclick="wizDay(${i})">${d}</button>`).join('')}</div>` : '')];
+  }
+  // summary
+  const r = wizResult(), t = r.targets;
+  let html = `<div class="card"><div class="stat-num" style="color:var(--brass-bright);">${t.calories} kcal</div><div class="hint" style="margin:6px 0 0;">${r.shift?'Daily average':'Every day'}</div>
+    <div class="result-macros" style="margin:12px 0 0;"><span>Protein ${t.protein}g</span><span>Carbs ${t.carbs}g</span><span>Fat ${t.fat}g</span></div></div>`;
+  if(r.shift) html += `<div class="card"><div class="hint" style="margin:0;">${r.shift.days.map(i=>DAY_NAMES[i]).join(', ')}: ${t.calories+r.shift.up} kcal<br>Other days: ${t.calories-r.shift.down} kcal</div></div>`;
+  html += `<div class="hint" style="margin-top:0;">Estimated daily burn: ${r.tdee} kcal. ${wiz.goal!=='maintain'?wizRateText():''}<br>After 2 to 3 weeks, check your weight trend and redo setup if progress is off.</div>`;
+  return ['Your plan', '', html];
+}
+function wizRateText(){
+  const tdee = wizTdee();
+  const want = wiz.kg*(wiz.rate/100)*7700/7;
+  let daily = want, note = '';
+  if(wiz.goal==='lose' && tdee-want<wizFloor()){
+    daily = Math.max(0, tdee-wizFloor());
+    note = `<br>Limited to a ${wizFloor()} kcal minimum, so it will be slower than the slider.`;
+  }
+  const perWeek = daily*7/7700;
+  const weeks = perWeek>0 ? Math.ceil(Math.abs(wiz.kg-wiz.targetKg)/perWeek) : 0;
+  return `About ${Math.round((isImp()?perWeek*2.20462:perWeek)*100)/100} ${wUnit()} per week.${weeks?` Goal weight in about ${weeks} weeks.`:''}${note}`;
+}
+function wizRate(v){ wiz.rate = parseFloat(v); document.getElementById('wRateInfo').innerHTML = wizRateText(); }
+function wizDay(i){
+  wiz.shiftDays = wiz.shiftDays.includes(i) ? wiz.shiftDays.filter(d=>d!==i) : wiz.shiftDays.concat(i).sort();
+  renderWizard();
+}
+function renderWizard(){
+  const step = WIZ_STEPS[wizStep];
+  const [title, sub, body] = wizScreen(step);
+  const last = step==='summary';
+  document.getElementById('wizardBody').innerHTML = `
+    <div class="topbar-row"><span class="eyebrow">Step ${wizStep+1} of ${WIZ_STEPS.length}</span><button class="sheet-close" onclick="closeWizard()">×</button></div>
+    <div class="wiz-bar"><div style="width:${(wizStep+1)/WIZ_STEPS.length*100}%"></div></div>
+    <h2>${title}</h2><div class="wiz-sub">${sub}</div>${body}
+    <div class="btn-row" style="margin-top:14px;">
+      ${wizStep>0?'<button class="btn" onclick="wizBack()">Back</button>':'<button class="btn" onclick="closeWizard()">Not now</button>'}
+      <button class="btn btn-primary" onclick="${last?'wizFinish()':'wizNext()'}">${last?'Use this plan':'Next'}</button>
+    </div>`;
+}
+function wizProblem(step){
+  if(step==='sex' && !wiz.sex) return 'Pick one';
+  if(step==='age' && !(wiz.age>=14 && wiz.age<=90)) return 'Enter an age from 14 to 90';
+  if(step==='height' && !(wiz.cm>=120 && wiz.cm<=230)) return 'Check your height';
+  if(step==='weight' && !(wiz.kg>=35 && wiz.kg<=300)) return 'Check your weight';
+  if(step==='bodyfat' && (wiz.bf===null || wiz.bf<0 || wiz.bf>60 || (wiz.bf>0 && wiz.bf<4))) return 'Pick one, or enter 4 to 60';
+  if(['exercise','steps','cardio','lifting','goal','diet','training','protein'].includes(step) && !wiz[step]) return 'Pick one';
+  if(step==='goal' && wiz.age<18 && wiz.goal!=='maintain') return 'Pick one';
+  if(step==='expenditure' && !(wizTdee()>=1000 && wizTdee()<=7000)) return 'Enter 1000 to 7000';
+  if(step==='targetWeight'){
+    if(wiz.goal==='lose' && !(wiz.targetKg>0 && wiz.targetKg<wiz.kg)) return 'Goal should be below your current weight';
+    if(wiz.goal==='gain' && !(wiz.targetKg>wiz.kg)) return 'Goal should be above your current weight';
+    if(wiz.targetKg < 18.5*Math.pow(wiz.cm/100,2) && wiz.goal==='lose') return 'That goal is below a healthy weight for your height';
+  }
+  if(step==='shift' && wiz.shiftMode==='shift' && !(wiz.shiftDays.length>0 && wiz.shiftDays.length<7)) return 'Pick 1 to 6 days';
+  return '';
+}
+function wizSkip(step){ return wiz.goal==='maintain' && (step==='targetWeight' || step==='rate'); }
+function wizNext(){
+  wizReadInputs();
+  const problem = wizProblem(WIZ_STEPS[wizStep]);
+  if(problem){ showToast(problem); return; }
+  do{ wizStep++; }while(wizSkip(WIZ_STEPS[wizStep]));
+  renderWizard();
+  document.getElementById('wizard').scrollTop = 0;
+}
+function wizBack(){
+  wizReadInputs();
+  do{ wizStep--; }while(wizSkip(WIZ_STEPS[wizStep]));
+  renderWizard();
+  document.getElementById('wizard').scrollTop = 0;
+}
+function wizFinish(){
+  const r = wizResult();
+  state.targets = r.targets;
+  state.profile = {answers: wiz, shift: r.shift};
+  save(LS_KEYS.targets, state.targets);
+  save(LS_KEYS.profile, state.profile);
+  state.weightLog[todayKey()] = Math.round(wiz.kg*100)/100;
+  save(LS_KEYS.weight, state.weightLog);
+  if(state.settings.unitSystem!==wiz.units) setUnitSystem(wiz.units);
+  fillCalculatorFromProfile();
+  closeWizard();
+  renderToday();
+  showToast('Your targets are set');
+}
+/* keep the older calculator showing the same body details */
+function fillCalculatorFromProfile(){
+  const a = state.profile && state.profile.answers;
+  if(!a) return;
+  const imp = state.settings.unitSystem==='imperial';
+  const latest = getLatestWeightEntry();
+  const kg = latest ? latest.kg : a.kg;
+  calcState.sex = a.sex;
+  document.getElementById('sexM').classList.toggle('active', a.sex==='male');
+  document.getElementById('sexF').classList.toggle('active', a.sex==='female');
+  document.getElementById('calcAge').value = a.age;
+  document.getElementById('calcWeight').value = Math.round((imp?kg*2.20462:kg)*10)/10;
+  document.getElementById('calcHeight').value = Math.round((imp?a.cm/2.54:a.cm)*10)/10;
+  updateCalcPreview();
 }
 
 /* ---------- Utilities ---------- */
@@ -1994,7 +2304,9 @@ function showToast(msg){
   }
   renderToday();
   updateCalcPreview();
+  fillCalculatorFromProfile();
   initGeminiFieldsUI();
+  if(!state.profile && !state.settings.setupSeen) openWizard();
   if(state.settings.gemini && state.settings.gemini.key) discoverGeminiModels();
 })();
 
