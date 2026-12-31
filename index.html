@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plates">
-<meta name="theme-color" content="#1A1614">
+<meta name="theme-color" content="#000000">
 <title>Plates — Macro Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -16,26 +16,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231A1614' stroke='%23C08A3E' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='18' fill='none' stroke='%23C08A3E' stroke-width='6'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#1A1614;
-  --surface:#221D1A;
-  --surface-2:#2B2521;
-  --line:#3A322C;
-  --ink:#F2EDE7;
-  --ink-dim:#9C9088;
-  --ink-faint:#6E645C;
-  --brass:#C08A3E;
-  --brass-bright:#D9A857;
-  --oxblood:#B5482A;
-  --olive:#7A8B5E;
-  --slate:#6E8CA0;
-  --good:#7A8B5E;
-  --warn:#C0623E;
-  --on-accent:#1A1614;
-  --glow-1:rgba(192,138,62,0.07);
-  --glow-2:rgba(181,72,42,0.05);
-  --radius:16px;
-  --radius-sm:10px;
-  font-size:16px;
+  --bg:#000000; --surface:#181816; --surface-2:#262624; --line:#2C2C2A;
+  --ink:#FFFFFF; --ink-dim:#A5A5A0; --ink-faint:#74746F;
+  --brass:#F5B52E; --brass-bright:#FFC64A; --oxblood:#E4604E; --olive:#63B77C; --slate:#6E8CA0;
+  --good:#63B77C; --warn:#E4604E; --on-accent:#141006;
+  --glow-1:transparent; --glow-2:transparent;
+  --radius:28px; --radius-sm:16px; font-size:16px;
 }
 [data-theme="steel"]{
   --bg:#12161C; --surface:#1A2029; --surface-2:#212936; --line:#2E3846;
@@ -329,6 +315,81 @@ h1,h2,h3,.display{
 .wiz-days button{padding:10px 0;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-dim);font-weight:600;font-size:12px;}
 .wiz-days button.sel{background:var(--brass);border-color:var(--brass);color:var(--on-accent);}
 .icon-btn{width:38px;height:38px;padding:0;border-radius:10px;flex-shrink:0;font-size:18px;}
+
+/* ---------- Updated look ---------- */
+body{font-family:'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(104px + env(safe-area-inset-bottom));overflow-x:hidden;}
+h1,h2,h3,.display,.mono,.eyebrow,.section-title,.field label,.date-label,.macro-bar-head .val,.entry-macros,.entry-cals,.meal-group-head .cals,.food-list-item .fmacros,.food-list-item .fcals,.hist-label,.hist-day-sub,.stat-num,.result-macros,.plate-center-text .num,.plate-center-text .lbl{font-family:'Inter',system-ui,sans-serif;}
+h1,h2,h3,.display,.card-title{font-weight:700;letter-spacing:-0.01em;}
+.section-title{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink-dim);}
+.topbar{background:var(--bg);padding:14px 18px 8px;}
+.topbar .eyebrow{display:none;}
+.page-title{font-size:32px;font-weight:800;cursor:pointer;}
+.day-arrows{display:flex;gap:8px;}
+.day-arrows button{width:38px;height:38px;border-radius:50%;border:none;background:var(--surface);color:var(--ink);font-size:20px;}
+.screen{padding:10px 14px 24px;}
+.screen>h2.display{display:none;}
+.screen.active{animation:riseIn .3s cubic-bezier(.2,.8,.3,1);}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#screen-today{touch-action:pan-y;min-height:75vh;}
+.week{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:16px;touch-action:pan-y;}
+.week button{background:none;border:none;color:var(--ink);padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:'Inter';}
+.week .wd{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-dim);transition:background .2s,color .2s;}
+.week .num{font-size:17px;font-weight:600;}
+.week .dot{width:10px;height:10px;border-radius:50%;background:var(--surface-2);}
+.week .logged .dot{background:var(--brass);}
+.week .today .num{color:var(--brass-bright);}
+.week .sel .wd{background:var(--ink);color:var(--bg);font-weight:700;}
+.card{border:none;padding:18px;}
+.summary{background:var(--surface);border-radius:var(--radius);margin-bottom:14px;padding-bottom:12px;}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
+.pager::-webkit-scrollbar{display:none;}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:18px 16px 6px;display:flex;flex-direction:column;justify-content:center;}
+.dots{display:flex;justify-content:center;gap:10px;}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--surface-2);transition:background .2s,transform .2s;}
+.dots span.on{background:var(--ink);transform:scale(1.2);}
+.arc-head{text-align:center;}
+.arc-head .k{font-size:15px;color:var(--ink-dim);}
+.arc-head .v{font-size:32px;font-weight:800;color:var(--ink-faint);}
+.arc-head .v b{color:var(--ink);}
+.arc-svg{width:100%;height:auto;display:block;margin:2px 0 14px;}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center;}
+.cols .n{font-size:14px;color:var(--ink-dim);margin-bottom:2px;}
+.cols .v{font-size:15px;font-weight:700;margin-bottom:8px;color:var(--ink-faint);}
+.cols .v b{color:var(--ink);}
+.track{height:7px;border-radius:5px;background:var(--surface-2);overflow:hidden;}
+.track div{height:100%;border-radius:5px;transition:width .5s ease;}
+.plate-wrap{margin:0;}
+.macro-bars{margin:0;gap:18px;}
+.macro-bar-track{border:none;}
+.meal-card{background:var(--surface);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+.meal-card .meal-group-head{margin:0;}
+.meal-card h3{font-size:22px;color:var(--ink);}
+.meal-add{width:36px;height:36px;border-radius:50%;border:none;background:var(--surface-2);color:var(--ink);font-size:22px;margin-left:12px;}
+.meal-head-right{display:flex;align-items:center;}
+.meal-card .entry{background:var(--surface-2);border:none;margin:10px 0 0;}
+.entry,.stat-card{border-radius:20px;}
+.btn{border-radius:30px;border-color:transparent;transition:transform .1s;}
+.btn:active,.meal-add:active,.fab:active,.week button:active{transform:scale(.94);}
+.btn-danger{border-color:var(--oxblood);}
+.icon-btn{border-radius:50%;}
+.seg{border:none;border-radius:30px;}
+.seg button.active{color:var(--on-accent);border-radius:30px;}
+.field input[type=text],.field input[type=number],.field input[type=password],.field select,.field textarea{border-radius:14px;}
+.field input[type=password]{width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:12px 13px;font-size:15px;}
+.tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;border:1px solid var(--line);border-radius:40px;background:var(--surface);padding:6px;}
+.tab-btn{padding:8px 4px;border-radius:30px;transition:background .25s,color .25s;}
+.tab-btn.active{background:var(--surface-2);}
+.fab{bottom:calc(98px + env(safe-area-inset-bottom));}
+.toast{bottom:calc(166px + env(safe-area-inset-bottom));white-space:nowrap;}
+.sheet{transition:transform .35s cubic-bezier(.2,.8,.3,1);}
+.sheet-handle,.sheet-head{touch-action:none;}
+.subtab.active{background:var(--brass);border-color:var(--brass);color:var(--on-accent);}
+#sectionWater{margin-bottom:14px;}
+.slide-l{animation:slideL .28s ease-out;}
+.slide-r{animation:slideR .28s ease-out;}
+@keyframes slideL{from{opacity:.2;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:.2;transform:translateX(-60px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
 <body>
@@ -337,17 +398,50 @@ h1,h2,h3,.display{
   <div class="topbar-row">
     <div>
       <div class="eyebrow" id="topEyebrow">Loading plate</div>
-      <div class="brand">Plates<span class="accent">.</span></div>
+      <h1 class="page-title" id="dateLabel" onclick="goToday()"></h1>
+    </div>
+    <div class="day-arrows" id="dayArrows">
+      <button onclick="shiftDay(-1)" aria-label="Previous day">‹</button>
+      <button onclick="shiftDay(1)" aria-label="Next day">›</button>
     </div>
   </div>
 </div>
 
 <!-- TODAY -->
 <section class="screen active" id="screen-today">
-  <div class="date-nav">
-    <button onclick="shiftDay(-1)">‹</button>
-    <div class="date-label" id="dateLabel"></div>
-    <button onclick="shiftDay(1)">›</button>
+  <div class="week" id="weekStrip"></div>
+
+  <div class="summary" id="summaryCard">
+    <div class="pager" id="pager">
+      <div class="page" id="pageOverview">
+        <div id="arcWrap">
+          <div class="arc-head"><div class="k">kcal</div><div class="v" id="arcValue"></div></div>
+          <svg class="arc-svg" viewBox="0 0 320 70" id="arcSvg"></svg>
+        </div>
+        <div class="cols" id="macroCols"></div>
+      </div>
+      <div class="page" id="pageRing">
+  <div class="plate-wrap" id="sectionRing">
+    <div class="plate-center">
+      <svg class="plate-svg" viewBox="0 0 220 220" id="plateSvg"></svg>
+      <div class="plate-center-text">
+        <div class="num" id="calCenterNum">0</div>
+        <div class="lbl" id="calCenterLbl">of 0 kcal</div>
+      </div>
+    </div>
+    <div class="macro-legend">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--oxblood)"></span>Protein</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--olive)"></span>Carbs</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--brass)"></span>Fat</div>
+    </div>
+  </div>
+
+      </div>
+      <div class="page" id="pageBars">
+        <div class="macro-bars" id="macroBars"></div>
+      </div>
+    </div>
+    <div class="dots" id="dots"></div>
   </div>
 
   <div class="grid-2" id="sectionWeightStreak" style="margin-bottom:14px;">
@@ -378,23 +472,6 @@ h1,h2,h3,.display{
       </div>
     </div>
   </div>
-
-  <div class="plate-wrap" id="sectionRing">
-    <div class="plate-center">
-      <svg class="plate-svg" viewBox="0 0 220 220" id="plateSvg"></svg>
-      <div class="plate-center-text">
-        <div class="num" id="calCenterNum">0</div>
-        <div class="lbl" id="calCenterLbl">of 0 kcal</div>
-      </div>
-    </div>
-    <div class="macro-legend">
-      <div class="legend-item"><span class="legend-dot" style="background:var(--oxblood)"></span>Protein</div>
-      <div class="legend-item"><span class="legend-dot" style="background:var(--olive)"></span>Carbs</div>
-      <div class="legend-item"><span class="legend-dot" style="background:var(--brass)"></span>Fat</div>
-    </div>
-  </div>
-
-  <div class="macro-bars" id="macroBars"></div>
 
   <div id="mealGroups"></div>
 </section>
@@ -855,6 +932,10 @@ function switchTab(tab){
   document.getElementById('screen-'+tab).classList.add('active');
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('topEyebrow').textContent = ({today:'Daily log',history:'Progress',foods:'Library',targets:'Nutrition goals',settings:'Preferences'})[tab];
+  const isToday = tab==='today';
+  document.getElementById('dateLabel').textContent = isToday ? formatDateLabel(state.currentDate) : ({history:'History',foods:'My Foods',targets:'Targets',settings:'Settings'})[tab];
+  document.getElementById('dayArrows').style.display = isToday ? '' : 'none';
+  if(isToday) renderDots();
   if(tab==='history') renderHistory();
   if(tab==='foods') renderFoodLibrary();
   if(tab==='targets') updateCalcPreview();
@@ -868,6 +949,7 @@ function shiftDay(delta){
   d.setDate(d.getDate()+delta);
   state.currentDate = todayKey(d);
   renderToday();
+  slideToday(delta>0?1:-1);
 }
 
 function getDayEntries(key){ return state.logs[key] || []; }
@@ -942,16 +1024,11 @@ function renderMealGroups(){
   const entries = getDayEntries(state.currentDate);
   const meals = ['Breakfast','Lunch','Dinner','Snack'];
   const container = document.getElementById('mealGroups');
-  if(entries.length===0){
-    container.innerHTML = `<div class="empty-state"><div class="display">Empty plate</div>Tap + to log your first food today.</div>`;
-    return;
-  }
   container.innerHTML = meals.map(meal=>{
     const items = entries.filter(e=>e.meal===meal);
-    if(items.length===0) return '';
     const cals = items.reduce((s,e)=>s+e.cals,0);
-    return `<div class="meal-group">
-      <div class="meal-group-head"><h3>${meal}</h3><span class="cals">${Math.round(cals)} kcal</span></div>
+    return `<div class="meal-card">
+      <div class="meal-group-head"><h3>${meal}</h3><div class="meal-head-right"><span class="cals">${Math.round(cals)} kcal</span><button class="meal-add" onclick="addToMeal('${meal}')" aria-label="Add to ${meal}">+</button></div></div>
       ${items.map(e=>`
         <div class="entry">
           <div class="entry-main" onclick="openEditEntrySheet('${state.currentDate}','${e.id}')" style="cursor:pointer;">
@@ -966,9 +1043,114 @@ function renderMealGroups(){
   }).join('');
 }
 
+/* ---------- Week strip, summary card, swiping ---------- */
+function renderWeek(){
+  const sel = keyToDate(state.currentDate);
+  const mon = new Date(sel); mon.setDate(sel.getDate()-((sel.getDay()+6)%7));
+  let html = '';
+  for(let i=0;i<7;i++){
+    const d = new Date(mon); d.setDate(mon.getDate()+i);
+    const k = todayKey(d);
+    const cls = [k===state.currentDate?'sel':'', k===todayKey()?'today':'', getDayEntries(k).length?'logged':''].join(' ');
+    html += `<button class="${cls}" onclick="goDay('${k}')"><span class="wd">${'MTWTFSS'[i]}</span><span class="num">${d.getDate()}</span><span class="dot"></span></button>`;
+  }
+  document.getElementById('weekStrip').innerHTML = html;
+}
+function slideToday(dir){
+  const el = document.getElementById('screen-today');
+  el.classList.remove('slide-l','slide-r');
+  void el.offsetWidth;
+  el.classList.add(dir>0?'slide-l':'slide-r');
+}
+function goDay(key){
+  if(key===state.currentDate) return;
+  const dir = key>state.currentDate ? 1 : -1;
+  state.currentDate = key;
+  renderToday(); slideToday(dir);
+}
+function goToday(){
+  if(document.getElementById('screen-today').classList.contains('active')) goDay(todayKey());
+}
+function addToMeal(meal){ setAddMeal(meal); openAddSheet(); }
+
+function renderSummary(totals){
+  const t = targetsFor(state.currentDate);
+  const fmt = n => Math.round(n).toLocaleString();
+  document.getElementById('arcValue').innerHTML = `<span style="${totals.calories>t.calories?'color:var(--warn)':''}">${fmt(totals.calories)}</span> <b>/ ${fmt(t.calories)}</b>`;
+  const pt = f => { const u=1-f; return [u*u*10+2*u*f*160+f*f*310, u*u*40+2*u*f*2+f*f*40]; };
+  const at = v => { const r = v/(t.calories||1); return r<0.9 ? r/0.9*0.37 : r<1.1 ? 0.37+(r-0.9)/0.2*0.26 : Math.min(1, 0.63+(r-1.1)/0.5*0.37); };
+  const pct = at(totals.calories);
+  const path = 'M10 40 Q160 2 310 40';
+  let svg = `<path d="${path}" fill="none" stroke="var(--surface-2)" stroke-width="9" stroke-linecap="round"/>`;
+  if(pct>0) svg += `<path d="${path}" pathLength="100" fill="none" stroke="${totals.calories>t.calories*1.1?'var(--warn)':'var(--brass)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${pct*100} 200"/>`;
+  [0.9,1.1].forEach(m=>{
+    const [x,y] = pt(at(t.calories*m));
+    svg += `<rect x="${x-3}" y="${y-11}" width="6" height="22" rx="3" fill="var(--ink-faint)"/><text x="${x}" y="${y+28}" text-anchor="middle" font-size="11" fill="var(--ink-dim)">${fmt(t.calories*m)}</text>`;
+  });
+  document.getElementById('arcSvg').innerHTML = svg;
+  document.getElementById('macroCols').innerHTML = [
+    ['Protein',totals.protein,t.protein,'var(--oxblood)'],
+    ['Carbs',totals.carbs,t.carbs,'var(--olive)'],
+    ['Fat',totals.fat,t.fat,'var(--brass)']
+  ].map(([n,v,m,c])=>`<div><div class="n">${n}</div><div class="v">${Math.round(v)} <b>/ ${m} g</b></div><div class="track"><div style="width:${m>0?Math.min(100,v/m*100):0}%;background:${c}"></div></div></div>`).join('');
+}
+function renderDots(){
+  const pager = document.getElementById('pager');
+  const pages = [...pager.children].filter(p=>p.style.display!=='none');
+  const at = Math.round(pager.scrollLeft/(pager.clientWidth||1));
+  document.getElementById('dots').innerHTML = pages.map((p,i)=>`<span class="${i===at?'on':''}"></span>`).join('');
+}
+document.getElementById('pager').addEventListener('scroll', renderDots, {passive:true});
+
+/* Swipe left/right to change day (week strip changes week) */
+(function(){
+  const screen = document.getElementById('screen-today');
+  let x0=null, y0=0, onWeek=false;
+  screen.addEventListener('touchstart', e=>{
+    x0 = null;
+    if(e.touches.length!==1 || e.target.closest('.pager,input,textarea,select')) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    onWeek = !!e.target.closest('.week');
+  }, {passive:true});
+  screen.addEventListener('touchend', e=>{
+    if(x0===null) return;
+    const dx = e.changedTouches[0].clientX-x0, dy = e.changedTouches[0].clientY-y0;
+    x0 = null;
+    if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+    const dir = dx<0 ? 1 : -1;
+    shiftDay(dir*(onWeek?7:1));
+  }, {passive:true});
+})();
+
+/* Swipe a pop-up panel down by its top edge to close it */
+[['addSheet',closeSheet],['quickSheet',closeQuickSheet]].forEach(([id,close])=>{
+  const sheet = document.getElementById(id);
+  let y0=null, dy=0;
+  sheet.addEventListener('touchstart', e=>{
+    y0 = e.target.closest('.sheet-handle,.sheet-head') && !e.target.closest('button') ? e.touches[0].clientY : null;
+    dy = 0;
+  }, {passive:true});
+  sheet.addEventListener('touchmove', e=>{
+    if(y0===null) return;
+    dy = Math.max(0, e.touches[0].clientY-y0);
+    sheet.style.transition = 'none';
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, {passive:true});
+  const end = ()=>{
+    if(y0===null) return;
+    y0 = null;
+    sheet.style.transition = ''; sheet.style.transform = '';
+    if(dy>90) close();
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+});
+
 function renderToday(){
-  document.getElementById('dateLabel').textContent = formatDateLabel(state.currentDate);
+  if(document.getElementById('screen-today').classList.contains('active')) document.getElementById('dateLabel').textContent = formatDateLabel(state.currentDate);
   const totals = dayTotals(state.currentDate);
+  renderWeek();
+  renderSummary(totals);
   renderPlateRing(totals);
   renderMacroBars(totals);
   renderMealGroups();
@@ -987,8 +1169,11 @@ function deleteEntry(dateKey, id){
 /* ---------- Dashboard customization ---------- */
 function applySectionVisibility(){
   const s = state.settings.sections;
-  document.getElementById('sectionRing').style.display = s.ring ? '' : 'none';
-  document.getElementById('macroBars').style.display = s.bars ? '' : 'none';
+  document.getElementById('arcWrap').style.display = s.ring ? '' : 'none';
+  document.getElementById('macroCols').style.display = s.bars ? '' : 'none';
+  document.getElementById('pageRing').style.display = s.ring ? '' : 'none';
+  document.getElementById('pageBars').style.display = s.bars ? '' : 'none';
+  document.getElementById('summaryCard').style.display = (s.ring||s.bars) ? '' : 'none';
   document.getElementById('sectionWeight').style.display = s.weight ? '' : 'none';
   document.getElementById('sectionStreak').style.display = s.streak ? '' : 'none';
   document.getElementById('sectionWater').style.display = s.water ? '' : 'none';
@@ -998,6 +1183,7 @@ function applySectionVisibility(){
     const el = document.getElementById(id);
     if(el) el.checked = !!s[key];
   });
+  renderDots();
 }
 function toggleSection(key, val){
   state.settings.sections[key] = val;
@@ -1006,14 +1192,14 @@ function toggleSection(key, val){
 }
 
 /* ---------- Theme ---------- */
-const THEME_BG = {iron:'#1A1614', steel:'#12161C', crimson:'#160F10', verdant:'#0F160E', chalk:'#E8E4DA'};
+const THEME_BG = {iron:'#000000', steel:'#12161C', crimson:'#160F10', verdant:'#0F160E', chalk:'#E8E4DA'};
 function applyTheme(id){
   document.documentElement.setAttribute('data-theme', id==='iron' ? '' : id);
   state.settings.theme = id;
   save(LS_KEYS.settings, state.settings);
   renderThemeSwatches();
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', THEME_BG[id] || '#1A1614');
+  if(meta) meta.setAttribute('content', THEME_BG[id] || '#000000');
 }
 function renderThemeSwatches(){
   const el = document.getElementById('themeSwatches');
@@ -1022,7 +1208,7 @@ function renderThemeSwatches(){
     const active = state.settings.theme===t.id;
     // preview swatch uses each theme's own variable values, computed inline so it doesn't require switching theme to preview
     const previewMap = {
-      iron:['#1A1614','#C08A3E'], steel:['#12161C','#5B9BD9'], crimson:['#160F10','#D4A24C'],
+      iron:['#000000','#F5B52E'], steel:['#12161C','#5B9BD9'], crimson:['#160F10','#D4A24C'],
       verdant:['#0F160E','#C6A227'], chalk:['#E8E4DA','#2F6F6B']
     };
     const [bg,accent] = previewMap[t.id];
@@ -2298,7 +2484,7 @@ function showToast(msg){
   document.documentElement.setAttribute('data-theme', state.settings.theme==='iron' ? '' : state.settings.theme);
   renderThemeSwatches();
   const metaInit = document.querySelector('meta[name="theme-color"]');
-  if(metaInit) metaInit.setAttribute('content', THEME_BG[state.settings.theme] || '#1A1614');
+  if(metaInit) metaInit.setAttribute('content', THEME_BG[state.settings.theme] || '#000000');
   if(state.settings.unitSystem==='imperial'){
     document.getElementById('unitImperial').click();
   }
