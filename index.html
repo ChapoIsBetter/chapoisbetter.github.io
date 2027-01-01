@@ -390,6 +390,17 @@ h1,h2,h3,.display,.card-title{font-weight:700;letter-spacing:-0.01em;}
 @keyframes slideL{from{opacity:.2;transform:translateX(60px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:.2;transform:translateX(-60px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+.plan-row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.plan-time{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--ink-dim);width:72px;flex-shrink:0;}
+.plan-name{flex:1;}
+.plan-info{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--brass-bright);}
+.plan-block{border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px;}
+.plan-block h3{font-size:19px;margin-bottom:8px;}
+.plan-block .field{min-width:0;}
+.plan-block input[type=time]{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:11px 10px;font-size:15px;color-scheme:dark;}
+[data-theme="chalk"] .plan-block input[type=time]{color-scheme:light;}
+.plan-check{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:12px;}
+.plan-check input{width:18px;height:18px;accent-color:var(--brass);flex-shrink:0;}
 </style>
 </head>
 <body>
@@ -472,6 +483,8 @@ h1,h2,h3,.display,.card-title{font-weight:700;letter-spacing:-0.01em;}
       </div>
     </div>
   </div>
+
+  <div class="card stat-card" id="planCard"></div>
 
   <div id="mealGroups"></div>
 </section>
@@ -870,7 +883,7 @@ const THEMES = [
   {id:'verdant', name:'Verdant'},
   {id:'chalk', name:'Chalk'},
 ];
-const LS_KEYS = {targets:'plates_targets', foods:'plates_foods', logs:'plates_logs', settings:'plates_settings', weight:'plates_weight', water:'plates_water', profile:'plates_profile'};
+const LS_KEYS = {targets:'plates_targets', foods:'plates_foods', logs:'plates_logs', settings:'plates_settings', weight:'plates_weight', water:'plates_water', profile:'plates_profile', schedule:'plates_schedule'};
 
 function load(key, fallback){
   try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -897,6 +910,7 @@ let state = {
   weightLog: load(LS_KEYS.weight, {}),
   waterLog: load(LS_KEYS.water, {}),
   profile: load(LS_KEYS.profile, null),
+  schedule: withScheduleDefaults(load(LS_KEYS.schedule, null)),
   currentDate: todayKey(),
   addMeal: 'Breakfast'
 };
@@ -924,6 +938,145 @@ function formatDateLabel(key){
   const yest = todayKey(new Date(Date.now()-86400000));
   if(key===yest) return 'Yesterday';
   return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+}
+
+/* ---------- Day plan: meal times, meal goals, pre-gym carbs ---------- */
+function withScheduleDefaults(saved){
+  const d = {
+    reminders:false,
+    meals:{
+      Breakfast:{time:'06:00', cals:null, remind:true},
+      Lunch:{time:'12:00', cals:null, remind:true},
+      Dinner:{time:'18:00', cals:null, remind:true},
+      Snack:{time:'15:00', cals:null, remind:false}
+    },
+    gym:{on:true, time:'17:00', lead:60, perKg:1, remind:true}
+  };
+  if(!saved) return d;
+  const meals = {};
+  Object.keys(d.meals).forEach(m=>meals[m]=Object.assign({}, d.meals[m], (saved.meals||{})[m]));
+  return {reminders:!!saved.reminders, meals, gym:Object.assign({}, d.gym, saved.gym)};
+}
+
+/* Meals you leave blank share whatever is left of the day's calories */
+function mealGoals(key){
+  const share = {Breakfast:25, Lunch:35, Dinner:30, Snack:10};
+  const meals = state.schedule.meals;
+  const auto = Object.keys(share).filter(m=>!(meals[m].cals>0));
+  const fixed = Object.keys(share).reduce((s,m)=>s+(meals[m].cals>0?meals[m].cals:0),0);
+  const left = Math.max(0, targetsFor(key).calories - fixed);
+  const weight = auto.reduce((s,m)=>s+share[m],0);
+  const out = {};
+  Object.keys(share).forEach(m=>out[m] = meals[m].cals>0 ? meals[m].cals : Math.round(left*share[m]/weight));
+  return out;
+}
+
+function preGym(){
+  const g = state.schedule.gym;
+  const latest = getLatestWeightEntry();
+  const kg = latest ? latest.kg : (state.profile && state.profile.answers ? state.profile.answers.kg : null);
+  const perKg = g.lead<=30 ? Math.min(g.perKg, 0.5) : g.perKg;   // smaller snack when close to training
+  const [h,m] = g.time.split(':').map(Number);
+  const at = (h*60+m-g.lead+1440)%1440;
+  return {
+    grams: kg ? Math.round(kg*perKg/5)*5 : null,
+    time: String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0')
+  };
+}
+
+function clockLabel(t){
+  const [h,m] = t.split(':').map(Number);
+  return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');
+}
+
+/* What the Android app should remind about, every day */
+function reminderList(){
+  const sc = state.schedule;
+  if(!sc.reminders) return [];
+  const shift = state.profile && state.profile.shift && state.profile.shift.active;
+  const goals = mealGoals(todayKey());
+  const at = t=>{ const [hour,minute] = t.split(':').map(Number); return {hour,minute}; };
+  const list = [];
+  Object.keys(sc.meals).forEach((meal,i)=>{
+    if(!sc.meals[meal].remind) return;
+    const body = shift ? 'Open Plates to see your goal.' : `Goal: about ${goals[meal]} kcal.`;
+    list.push({id:101+i, ...at(sc.meals[meal].time), title:`${meal} time`, body});
+  });
+  if(sc.gym.on && sc.gym.remind){
+    const p = preGym();
+    list.push({id:105, ...at(p.time), title:`Fuel up: gym at ${clockLabel(sc.gym.time)}`,
+      body: p.grams ? `Eat about ${p.grams} g of carbs now.` : 'Have some carbs now.'});
+  }
+  return list;
+}
+
+function renderPlanCard(){
+  const sc = state.schedule, goals = mealGoals(state.currentDate), p = preGym();
+  const rows = Object.keys(sc.meals).map(m=>({time:sc.meals[m].time, name:m, info:goals[m]+' kcal'}));
+  if(sc.gym.on){
+    rows.push({time:p.time, name:'Pre-gym carbs', info:p.grams ? 'about '+p.grams+' g' : 'log your weight'});
+    rows.push({time:sc.gym.time, name:'Gym', info:''});
+  }
+  rows.sort((a,b)=>a.time.localeCompare(b.time));
+  document.getElementById('planCard').innerHTML = `
+    <div class="stat-head" style="margin-bottom:6px;">
+      <div class="section-title" style="margin:0;">Your schedule</div>
+      <button class="btn btn-sm" onclick="openPlanSheet()">Edit</button>
+    </div>
+    ${rows.map(r=>`<div class="plan-row"><span class="plan-time">${clockLabel(r.time)}</span><span class="plan-name">${r.name}</span><span class="plan-info">${r.info}</span></div>`).join('')}
+    <div class="hint" style="margin:8px 0 0;">Reminders are ${sc.reminders?'on':'off'}.</div>`;
+}
+
+function openPlanSheet(){
+  const sc = state.schedule, auto = mealGoals(state.currentDate);
+  const check = (id,on,label)=>`<label class="plan-check"><input type="checkbox" id="${id}" ${on?'checked':''}> ${label}</label>`;
+  const option = (v,cur,label)=>`<option value="${v}" ${Number(cur)===v?'selected':''}>${label}</option>`;
+  document.getElementById('quickSheetTitle').textContent = 'Your schedule';
+  document.getElementById('quickSheetBody').innerHTML = `
+    ${check('planReminders', sc.reminders, 'Turn on reminders')}
+    <div class="hint" style="margin-top:0;">Times stay until you change them. Leave calories blank to split them automatically.</div>
+    ${Object.keys(sc.meals).map(m=>`
+      <div class="plan-block">
+        <h3>${m}</h3>
+        <div class="btn-row">
+          <div class="field" style="flex:1;"><label>Time</label><input type="time" id="planTime${m}" value="${sc.meals[m].time}"></div>
+          <div class="field" style="flex:1;"><label>Calories</label><input type="number" min="0" id="planCals${m}" value="${sc.meals[m].cals||''}" placeholder="Auto (${auto[m]})"></div>
+        </div>
+        ${check('planRemind'+m, sc.meals[m].remind, 'Remind me')}
+      </div>`).join('')}
+    <div class="plan-block">
+      <h3>Gym</h3>
+      ${check('planGymOn', sc.gym.on, 'Going to the gym (turn off for a break)')}
+      <div class="btn-row">
+        <div class="field" style="flex:1;"><label>Gym time</label><input type="time" id="planGymTime" value="${sc.gym.time}"></div>
+        <div class="field" style="flex:1;"><label>Eat carbs</label><select id="planLead">
+          ${[30,60,90,120].map(v=>option(v, sc.gym.lead, v+' min before')).join('')}</select></div>
+      </div>
+      <div class="field"><label>Carb amount</label><select id="planPerKg">
+        ${option(0.5, sc.gym.perKg, 'Light (0.5 g per kg)')}${option(1, sc.gym.perKg, 'Standard (1 g per kg)')}${option(1.5, sc.gym.perKg, 'High (1.5 g per kg)')}${option(2, sc.gym.perKg, 'Very high (2 g per kg)')}</select></div>
+      <div class="hint">Based on your latest logged weight. At 30 minutes before, the amount is kept light.</div>
+      ${check('planGymRemind', sc.gym.remind, 'Remind me')}
+    </div>
+    <button class="btn btn-primary" onclick="savePlan()">Save</button>`;
+  openQuickSheet();
+}
+
+function savePlan(){
+  const el = id=>document.getElementById(id);
+  const sc = state.schedule;
+  sc.reminders = el('planReminders').checked;
+  Object.keys(sc.meals).forEach(m=>{
+    const cals = Math.round(parseFloat(el('planCals'+m).value));
+    sc.meals[m] = {time:el('planTime'+m).value || sc.meals[m].time, cals:cals>0?cals:null, remind:el('planRemind'+m).checked};
+  });
+  sc.gym = {on:el('planGymOn').checked, time:el('planGymTime').value || sc.gym.time,
+    lead:Number(el('planLead').value), perKg:Number(el('planPerKg').value), remind:el('planGymRemind').checked};
+  save(LS_KEYS.schedule, sc);
+  closeQuickSheet();
+  renderToday();
+  const total = Object.values(mealGoals(state.currentDate)).reduce((a,b)=>a+b,0);
+  const target = targetsFor(state.currentDate).calories;
+  showToast(Math.abs(total-target)>5 ? `Saved. Meals total ${total}, daily goal ${target}` : 'Schedule saved');
 }
 
 /* ---------- Tab / nav ---------- */
@@ -1024,11 +1177,12 @@ function renderMealGroups(){
   const entries = getDayEntries(state.currentDate);
   const meals = ['Breakfast','Lunch','Dinner','Snack'];
   const container = document.getElementById('mealGroups');
+  const goals = mealGoals(state.currentDate);
   container.innerHTML = meals.map(meal=>{
     const items = entries.filter(e=>e.meal===meal);
     const cals = items.reduce((s,e)=>s+e.cals,0);
     return `<div class="meal-card">
-      <div class="meal-group-head"><h3>${meal}</h3><div class="meal-head-right"><span class="cals">${Math.round(cals)} kcal</span><button class="meal-add" onclick="addToMeal('${meal}')" aria-label="Add to ${meal}">+</button></div></div>
+      <div class="meal-group-head"><h3>${meal}</h3><div class="meal-head-right"><span class="cals">${Math.round(cals)} / ${goals[meal]} kcal</span><button class="meal-add" onclick="addToMeal('${meal}')" aria-label="Add to ${meal}">+</button></div></div>
       ${items.map(e=>`
         <div class="entry">
           <div class="entry-main" onclick="openEditEntrySheet('${state.currentDate}','${e.id}')" style="cursor:pointer;">
@@ -1153,11 +1307,13 @@ function renderToday(){
   renderSummary(totals);
   renderPlateRing(totals);
   renderMacroBars(totals);
+  renderPlanCard();
   renderMealGroups();
   renderWeightCard();
   renderStreakCard();
   renderWaterCard();
   applySectionVisibility();
+  if(window.onPlanChange) window.onPlanChange();
 }
 
 function deleteEntry(dateKey, id){
@@ -1264,7 +1420,7 @@ function saveWeight(){
   // keep the Targets calculator in sync with the latest logged weight
   const calcWeightEl = document.getElementById('calcWeight');
   if(calcWeightEl) calcWeightEl.value = v;
-  renderWeightCard();
+  renderToday();
   updateCalcPreview();
   showToast('Weight logged');
   closeQuickSheet();
@@ -2137,8 +2293,11 @@ function applyManualTargets(){
 }
 
 /* ---------- Settings: export / import / clear ---------- */
+function backupJSON(){
+  return JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog,profile:state.profile,schedule:state.schedule}, null, 2);
+}
 function exportData(){
-  const blob = new Blob([JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog,profile:state.profile}, null, 2)], {type:'application/json'});
+  const blob = new Blob([backupJSON()], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `plates-backup-${todayKey()}.json`;
@@ -2159,6 +2318,7 @@ function importData(evt){
         save(LS_KEYS.profile, state.profile);
       }
       if(data.foods) state.foods = data.foods;
+      if(data.schedule){ state.schedule = withScheduleDefaults(data.schedule); save(LS_KEYS.schedule, state.schedule); }   // older backups have none
       if(data.logs) state.logs = data.logs;
       if(data.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings, {
         sections:Object.assign({}, DEFAULT_SETTINGS.sections, data.settings.sections||{}),
@@ -2188,7 +2348,7 @@ function clearAllData(){
   state = {
     targets:{...DEFAULT_TARGETS}, foods:[], logs:{},
     settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-    weightLog:{}, waterLog:{}, profile:null,
+    weightLog:{}, waterLog:{}, profile:null, schedule: withScheduleDefaults(null),
     currentDate: todayKey(), addMeal:'Breakfast'
   };
   document.documentElement.setAttribute('data-theme', '');

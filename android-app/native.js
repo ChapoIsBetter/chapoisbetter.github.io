@@ -7,29 +7,33 @@
   /* A browser download does nothing inside an app, so share the backup file instead */
   window.exportData = async function(){
     try{
-      const json = JSON.stringify({targets:state.targets,foods:state.foods,logs:state.logs,settings:state.settings,weightLog:state.weightLog,waterLog:state.waterLog,profile:state.profile}, null, 2);
-      const file = await Filesystem.writeFile({path:`plates-backup-${todayKey()}.json`, data:json, directory:'CACHE', encoding:'utf8'});
+      const file = await Filesystem.writeFile({path:`plates-backup-${todayKey()}.json`, data:backupJSON(), directory:'CACHE', encoding:'utf8'});
       await Share.share({title:'Plates backup', files:[file.uri]});
     }catch(e){
       if(!/cancel/i.test(String(e && e.message))) showToast('Export failed');
     }
   };
 
-  async function testNotification(){
-    try{
-      const perm = await LocalNotifications.requestPermissions();
+  /* Keep the phone's daily reminders matching the schedule */
+  let last = null, queue = Promise.resolve();
+  async function sync(){
+    const list = reminderList();
+    const now = JSON.stringify(list);
+    if(now === last) return;
+    await LocalNotifications.cancel({notifications:[1,101,102,103,104,105].map(id=>({id}))});
+    if(list.length){
+      let perm = await LocalNotifications.checkPermissions();
+      if(perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
       if(perm.display !== 'granted'){ showToast('Allow notifications in phone settings'); return; }
-      await LocalNotifications.schedule({notifications:[{
-        id:1, title:'Plates', body:'Test reminder: notifications work.',
-        schedule:{at:new Date(Date.now()+60000), allowWhileIdle:true}
-      }]});
-      showToast('Close the app. Reminder in 1 minute.');
-    }catch(e){ showToast('Could not set the reminder'); }
+      await LocalNotifications.schedule({notifications:list.map(r=>({
+        id:r.id, title:r.title, body:r.body,
+        schedule:{on:{hour:r.hour, minute:r.minute, second:0}, allowWhileIdle:true}
+      }))});
+    }
+    last = now;
   }
-
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.innerHTML = '<div class="card-title" style="font-size:19px;">Reminder test</div><div class="hint">Sends one notification a minute from now.</div><button class="btn">Send test reminder</button>';
-  card.querySelector('button').onclick = testNotification;
-  document.getElementById('screen-settings').appendChild(card);
+  window.onPlanChange = function(){
+    queue = queue.then(sync).catch(()=>showToast('Could not set reminders'));
+  };
+  window.onPlanChange();
 })();
