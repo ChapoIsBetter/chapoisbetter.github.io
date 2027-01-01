@@ -26,6 +26,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Install the icon tool
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Create the Android project
         working-directory: android-app
         env:
